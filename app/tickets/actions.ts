@@ -20,10 +20,10 @@ export async function reserveOrder(_state: FormState, form: FormData): Promise<F
     const db = createAdminSupabase()
     const type = await db.from('ticket_types').select('id').eq('id', v.type).eq('edition_id', currentEdition.id).eq('is_test', testTicketingEnabled()).maybeSingle()
     if (type.error || !type.data) return { status: 'error', message: 'Cette catégorie n’est pas disponible pour cette édition.' }
-    const common = { p_type: v.type, p_quantity: v.quantity, p_name: v.name, p_email: '', p_phone: v.phone, p_request: v.request, p_access_hash: ticketAccessHash(v.access), p_referral_sources: v.referralSources }
+    const common = { p_type: v.type, p_quantity: v.quantity, p_name: v.name, p_email: v.email, p_phone: v.phone, p_request: v.request, p_access_hash: ticketAccessHash(v.access), p_referral_sources: v.referralSources, p_supported_club: v.supportedClub, p_delivery_mode: v.deliveryMode }
     const { data, error } = manualTicketingEnabled()
-      ? await db.rpc('reserve_manual_ticket_order', { ...common, p_edition: currentEdition.id, p_contact: v.contact })
-      : await db.rpc('reserve_ticket_order', { ...common, p_test: true })
+      ? await db.rpc('reserve_manual_ticket_order_v2', { ...common, p_edition: currentEdition.id, p_contact: v.contact })
+      : await db.rpc('reserve_ticket_order_v2', { ...common, p_test: true })
     if (error || !data) {
       const message = error?.message.includes('SOLD_OUT') ? 'Cette quantité n’est plus disponible. Choisissez moins de billets.' : error?.message.includes('RATE_LIMITED') ? 'Trop de réservations. Réessayez plus tard.' : 'Réservation impossible. Actualisez la page et vérifiez les places disponibles.'
       return { status: 'error', message }

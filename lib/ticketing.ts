@@ -36,7 +36,15 @@ export async function ownedOrder(reference: string) {
 export async function ticketCatalog() {
   if (!ticketingEnabled()) return []
   const { data, error } = await createAdminSupabase().rpc('ticket_catalog', { p_edition: currentEdition.id, p_test: testTicketingEnabled() })
-  if (error) throw new Error('La billetterie est momentanément indisponible.')
+  if (error) {
+    console.error('[ticket_catalog] Supabase RPC failed', {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+    })
+    throw new Error('La billetterie est momentanément indisponible.')
+  }
   return data ?? []
 }
 export async function processTestPayment(body: string, timestamp: string | null, signature: string | null) {

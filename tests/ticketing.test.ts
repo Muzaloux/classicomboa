@@ -36,6 +36,14 @@ async function reserve(qty = 1, request = randomUUID(), access = hash, referralS
 async function settle(reference: string, amount: number, event = randomUUID(), outcome = 'successful') {
   return (await db.query<{ status: string }>("select settle_test_payment($1,$2,$3,'XAF',$4) status", [reference, event, amount, outcome])).rows[0].status
 }
+async function cleanupTicketOrder(orderId: string) {
+  await db.query('delete from ticket_checkins where ticket_id in (select id from tickets where order_id=$1)', [orderId])
+  await db.query('delete from audit_events where entity_id in (select id from tickets where order_id=$1)', [orderId])
+  await db.query('delete from tickets where order_id=$1', [orderId])
+  await db.query('delete from ticket_order_items where order_id=$1', [orderId])
+  await db.query('delete from payment_transactions where order_id=$1', [orderId])
+  await db.query('delete from ticket_orders where id=$1', [orderId])
+}
 test('reservation uses authoritative prices and retries reuse one order', async () => {
   const referralSources = ['facebook', 'influencer_tik_dengue']
   const order = await reserve(2, randomUUID(), hash, referralSources)
@@ -55,6 +63,50 @@ test('reservation uses authoritative prices and retries reuse one order', async 
   assert.equal(tickets.rows.length, 2)
   await assert.rejects(settle(order.reference, 2000, event, 'failed'), /EVENT_CONFLICT/)
 })
+
+test('club-aware orders issue separate secure human-readable tickets and scan from their QR URL', async () => {
+  const request = randomUUID()
+  const reference = (await db.query<{ reference: string }>(
+    "select reserve_manual_ticket_order_v2('edition-8',$1,1,'Barça Supporter',null,'+237688123457',$2,$3,'manuel','{}'::text[],'barca_mboa','printed') reference",
+    [classic, request, hash],
+  )).rows[0].reference
+  const order = (await db.query<{ id: string; supported_club: string; delivery_mode: string }>('select id,supported_club,delivery_mode from ticket_orders where reference=$1', [reference])).rows[0]
+  assert.deepEqual(order, { id: order.id, supported_club: 'barca_mboa', delivery_mode: 'printed' })
+  await asUser(admin, () => db.query("select confirm_manual_payment('edition-8',$1,1000,'CLUB-RECEIPT')", [reference]))
+  const ticket = (await db.query<{ ticket_code: string; qr_token: string; public_reference: string; supported_club: string; delivery_mode: string }>(
+    'select ticket_code,qr_token,public_reference,supported_club,delivery_mode from tickets where order_id=$1', [order.id],
+  )).rows[0]
+  assert.match(ticket.ticket_code, /^CM8-BM-\d{6}$/)
+  assert.match(ticket.qr_token, /^[a-f0-9]{64}$/)
+  assert.match(ticket.public_reference, /^[a-f0-9]{32}$/)
+  assert.equal(ticket.supported_club, 'barca_mboa')
+  assert.equal(ticket.delivery_mode, 'printed')
+  const qrUrl = `https://classicomboa.com/tickets/my/${ticket.public_reference}?token=${ticket.qr_token}`
+  await asUser(checker, async () => {
+    const scan = async () => (await db.query<{ result: { result: string } }>("select check_in_ticket('edition-8',$1,'Gate A',false) result", [qrUrl])).rows[0].result.result
+    assert.equal(await scan(), 'accepted')
+    assert.equal(await scan(), 'already_used')
+  })
+  await cleanupTicketOrder(order.id)
+})
+
+test('authorized admins issue complimentary tickets and other users cannot', async () => {
+  await asUser(outsider, () => assert.rejects(db.query("select issue_admin_ticket('edition-8',$1,'Guest One','+237688123458',null,'real_mboa','digital','complimentary')", [classic]), /FORBIDDEN/))
+  const result = await asUser(admin, () => db.query<{ issue_admin_ticket: { id: string; ticket_code: string; public_reference: string } }>(
+    "select issue_admin_ticket('edition-8',$1,'Guest Two','+237688123459',null,'real_mboa','digital','complimentary')", [classic],
+  ))
+  const issued = result.rows[0].issue_admin_ticket
+  const ticket = (await db.query<{ status: string; price_xaf: number; source: string; ticket_code: string; qr_token: string }>(
+    'select status,price_xaf,source,ticket_code,qr_token from tickets where id=$1', [issued.id],
+  )).rows[0]
+  assert.equal(ticket.status, 'valid')
+  assert.equal(ticket.price_xaf, 0)
+  assert.equal(ticket.source, 'complimentary')
+  assert.match(ticket.ticket_code, /^CM8-RM-\d{6}$/)
+  assert.match(ticket.qr_token, /^[a-f0-9]{64}$/)
+  const { order_id: orderId } = (await db.query<{ order_id: string }>('select order_id from tickets where id=$1', [issued.id])).rows[0]
+  await cleanupTicketOrder(orderId)
+})
 test('expired reservations release stock and cannot issue tickets', async () => {
   const order = await reserve()
   await db.query("update ticket_orders set expires_at=now()-interval '1 minute' where reference=$1", [order.reference])
@@ -64,7 +116,7 @@ test('expired reservations release stock and cannot issue tickets', async () => 
   assert.equal(tickets.rows.length, 0)
 })
 test('capacity cannot be oversold or reduced below paid and reserved tickets', async () => {
-  const count = await db.query<{ total: number }>("select sum(quantity)::integer total from ticket_orders where status in ('pending','paid')")
+  const count = await db.query<{ total: number }>("select sum(quantity)::integer total from ticket_orders where ticket_type_id=$1 and status in ('pending','paid')", [type])
   await db.query('update ticket_types set capacity=$1 where id=$2', [count.rows[0].total + 1, type])
   const outcomes = await Promise.allSettled([reserve(), reserve()])
   assert.equal(outcomes.filter(r => r.status === 'fulfilled').length, 1)

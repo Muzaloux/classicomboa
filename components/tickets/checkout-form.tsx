@@ -21,7 +21,10 @@ export function CheckoutForm({ type, request, access, test = true }: { type: { i
       <label>Nombre de billets<input name="quantity" type="number" inputMode="numeric" min={1} max={maxQty} step={1} value={Number.isNaN(qty) ? "" : qty} onChange={event => setQty(event.target.valueAsNumber)} onBlur={() => setQty(safeQty)} required /></label>
       <p className="ticket-total" aria-live="polite">Total à payer : <strong>{formatXaf(safeQty * type.price_xaf)}</strong></p>
       <label>Nom complet<input name="name" autoComplete="name" required minLength={2} maxLength={100} /></label>
+      <label>Adresse e-mail pour recevoir le billet<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
       <label>Téléphone camerounais<input name="phone" type="tel" autoComplete="tel" placeholder="+237 6XX XXX XXX" required maxLength={30} /></label>
+      <fieldset className="referral-options"><legend>Quel club soutenez-vous ?</legend><label className="referral-option"><input type="radio" name="supportedClub" value="real_mboa" required />Real Mboa</label><label className="referral-option"><input type="radio" name="supportedClub" value="barca_mboa" required />Barça Mboa</label></fieldset>
+      <fieldset className="referral-options"><legend>Format du billet</legend><label className="referral-option"><input type="radio" name="deliveryMode" value="digital" defaultChecked required />Billet numérique</label><label className="referral-option"><input type="radio" name="deliveryMode" value="printed" required />Billet imprimé</label><small>Les deux formats sont officiels et contrôlés par le même QR code.</small></fieldset>
       <fieldset className="referral-options">
         <legend>How did you hear about this event? (Select all that apply)</legend>
         <div className="referral-choice-grid">{referralSourceKeys.slice(0, 4).map(source => <label className="referral-option" key={source}><input type="checkbox" name="referralSources" value={source} />{referralSourceLabels[source]}</label>)}</div>

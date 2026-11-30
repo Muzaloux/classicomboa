@@ -1,11 +1,27 @@
 'use client'
 import { useActionState, useEffect, useRef, useState } from 'react'
-import { saveTicketType, cancelTicket, scanTicket, confirmManualPayment } from '../../app/admin/tickets/actions'
+import { saveTicketType, cancelTicket, scanTicket, confirmManualPayment, issueTicket } from '../../app/admin/tickets/actions'
 import { initialFormState } from '../../lib/forms'
 import { FormFeedback } from '../forms/form-feedback'
 export function ConfirmPaymentForm({ reference, amount }: { reference: string; amount: number }) {
   const [state, action, pending] = useActionState(confirmManualPayment, initialFormState)
   return <form className="platform-form" action={action} onReset={event => event.preventDefault()}><h2>Confirmer le paiement reçu</h2><p>Vérifiez la transaction dans le compte Mobile Money destinataire. Un message ou une capture d’écran du client ne suffit pas. Montant attendu : {amount} XAF.</p><input name="reference" value={reference} type="hidden" /><fieldset disabled={pending}><label>Montant réellement reçu en XAF<input name="amount" type="number" min={0} required /></label><label>Référence unique du reçu Mobile Money<input name="receipt" required minLength={6} maxLength={100} autoComplete="off" /></label><label className="checkbox-label"><input name="confirmed" type="checkbox" required />J’ai vérifié la réception de ce montant dans le compte destinataire.</label><button className="button button-primary">{pending ? 'Confirmation…' : 'Confirmer et délivrer les billets'}</button></fieldset><FormFeedback state={state} /></form>
+}
+
+export function IssueTicketForm({ types }: { types: Array<{ id: string; name: string; price_xaf: number }> }) {
+  const [state, action, pending] = useActionState(issueTicket, initialFormState)
+  return <form className="platform-form" action={action}>
+    <fieldset disabled={pending}>
+      <label>Nom du titulaire<input name="name" required minLength={2} maxLength={100} autoComplete="name" /></label>
+      <label>Téléphone camerounais<input name="phone" type="tel" required placeholder="+237 6XX XXX XXX" autoComplete="tel" maxLength={30} /></label>
+      <label>E-mail <span>(facultatif)</span><input name="email" type="email" autoComplete="email" maxLength={254} /></label>
+      <label>Type de billet<select name="type" required>{types.map(type => <option key={type.id} value={type.id}>{type.name} · {type.price_xaf.toLocaleString('fr-CM')} FCFA</option>)}</select></label>
+      <fieldset className="referral-options"><legend>Club soutenu</legend><label className="referral-option"><input name="supportedClub" type="radio" value="real_mboa" required />Real Mboa</label><label className="referral-option"><input name="supportedClub" type="radio" value="barca_mboa" required />Barça Mboa</label></fieldset>
+      <label>Format<select name="deliveryMode" defaultValue="digital"><option value="digital">Numérique</option><option value="printed">Imprimé</option></select></label>
+      <label>Motif d’émission<select name="source" defaultValue="admin_manual"><option value="admin_manual">Vente manuelle</option><option value="complimentary">Invitation offerte</option><option value="sponsor">Invité partenaire</option><option value="staff">Équipe / staff</option></select></label>
+      <button className="button button-primary">{pending ? 'Émission…' : 'Émettre le billet'}</button>
+    </fieldset><FormFeedback state={state} />
+  </form>
 }
 
 export function TicketTypeForm({ type }: { type: { id: string; name: string; price_xaf: number; capacity: number; status: string; is_test: boolean } }) {
@@ -52,7 +68,7 @@ export function CheckinForm() {
     <button type="button" className="button button-outline" onClick={() => { setCameraMessage(''); setCamera(!camera) }}>{camera ? 'Arrêter la caméra' : 'Scanner un QR avec la caméra'}</button>
     {camera && <video ref={video} className="scanner-video" muted playsInline aria-label="Caméra de lecture QR" />}
     {cameraMessage && <p role="status">{cameraMessage}</p>}
-    <label>Code du billet / contenu QR<input name="code" value={code} onChange={event => { setCode(event.target.value); setShowResult(false) }} required maxLength={100} autoComplete="off" placeholder="TKT-…" /></label>
+    <label>Code du billet / contenu QR<input name="code" value={code} onChange={event => { setCode(event.target.value); setShowResult(false) }} required maxLength={400} autoComplete="off" placeholder="CM8-RM-000001 ou contenu QR" /></label>
     <button className="button button-primary">{pending ? 'Contrôle…' : 'Valider le billet'}</button>
   </fieldset>{showResult && !pending && <FormFeedback state={state} />}<button className="button button-outline" type="button" disabled={pending} onClick={() => { setCode(''); setShowResult(false) }}>Effacer pour le prochain billet</button></form>
 }

@@ -98,10 +98,12 @@ export type Database = {
           created_at: string
           edition_number: number
           event_date: string
+          event_time: string | null
           id: string
           name: string
           slug: string
           status: string
+          season_label: string | null
           ticket_capacity: number | null
           timezone: string
           venue: string
@@ -112,10 +114,12 @@ export type Database = {
           created_at?: string
           edition_number: number
           event_date: string
+          event_time?: string | null
           id: string
           name: string
           slug: string
           status?: string
+          season_label?: string | null
           ticket_capacity?: number | null
           timezone?: string
           venue: string
@@ -126,10 +130,12 @@ export type Database = {
           created_at?: string
           edition_number?: number
           event_date?: string
+          event_time?: string | null
           id?: string
           name?: string
           slug?: string
           status?: string
+          season_label?: string | null
           ticket_capacity?: number | null
           timezone?: string
           venue?: string
@@ -298,6 +304,7 @@ export type Database = {
       }
       ticket_checkins: {
         Row: {
+          device_info: string | null
           edition_id: string
           gate: string
           id: string
@@ -307,6 +314,7 @@ export type Database = {
           ticket_id: string | null
         }
         Insert: {
+          device_info?: string | null
           edition_id: string
           gate: string
           id?: string
@@ -316,6 +324,7 @@ export type Database = {
           ticket_id?: string | null
         }
         Update: {
+          device_info?: string | null
           edition_id?: string
           gate?: string
           id?: string
@@ -409,6 +418,8 @@ export type Database = {
           quantity: number
           reference: string
           request_id: string
+          supported_club: string
+          delivery_mode: string
           status: string
           ticket_type_id: string
           total_xaf: number
@@ -428,6 +439,8 @@ export type Database = {
           quantity: number
           reference?: string
           request_id: string
+          supported_club?: string
+          delivery_mode?: string
           status?: string
           ticket_type_id: string
           total_xaf: number
@@ -447,6 +460,8 @@ export type Database = {
           quantity?: number
           reference?: string
           request_id?: string
+          supported_club?: string
+          delivery_mode?: string
           status?: string
           ticket_type_id?: string
           total_xaf?: number
@@ -746,37 +761,46 @@ export type Database = {
       }
       ticket_types: {
         Row: {
+          accent_color: string | null
           capacity: number
           created_at: string
+          description: string | null
           edition_id: string
           id: string
           is_test: boolean
           name: string
           price_xaf: number
+          slug: string
           sale_end: string | null
           sale_start: string | null
           status: string
         }
         Insert: {
+          accent_color?: string | null
           capacity: number
           created_at?: string
+          description?: string | null
           edition_id: string
           id?: string
           is_test?: boolean
           name: string
           price_xaf: number
+          slug: string
           sale_end?: string | null
           sale_start?: string | null
           status?: string
         }
         Update: {
+          accent_color?: string | null
           capacity?: number
           created_at?: string
+          description?: string | null
           edition_id?: string
           id?: string
           is_test?: boolean
           name?: string
           price_xaf?: number
+          slug?: string
           sale_end?: string | null
           sale_start?: string | null
           status?: string
@@ -793,46 +817,88 @@ export type Database = {
       }
       tickets: {
         Row: {
+          artifact_status: string
           checked_in_at: string | null
+          created_by: string | null
+          downloaded_at: string | null
           edition_id: string
+          holder_email: string | null
           holder_name: string
+          holder_phone: string | null
           id: string
           is_test: boolean
           issued_at: string
           order_id: string
+          price_xaf: number
+          public_reference: string
           qr_token: string
+          source: string
           status: string
           ticket_code: string
           ticket_type_id: string
+          supported_club: string
+          delivery_mode: string
+          template_version: string
+          ticket_image_path: string | null
+          ticket_pdf_path: string | null
           unit_number: number
+          updated_at: string
         }
         Insert: {
+          artifact_status?: string
           checked_in_at?: string | null
+          created_by?: string | null
+          downloaded_at?: string | null
           edition_id: string
+          holder_email?: string | null
           holder_name: string
+          holder_phone?: string | null
           id?: string
           is_test: boolean
           issued_at?: string
           order_id: string
+          price_xaf?: number
+          public_reference?: string
           qr_token?: string
+          source?: string
           status?: string
           ticket_code?: string
           ticket_type_id: string
+          supported_club?: string
+          delivery_mode?: string
+          template_version?: string
+          ticket_image_path?: string | null
+          ticket_pdf_path?: string | null
           unit_number: number
+          updated_at?: string
         }
         Update: {
+          artifact_status?: string
           checked_in_at?: string | null
+          created_by?: string | null
+          downloaded_at?: string | null
           edition_id?: string
+          holder_email?: string | null
           holder_name?: string
+          holder_phone?: string | null
           id?: string
           is_test?: boolean
           issued_at?: string
           order_id?: string
+          price_xaf?: number
+          public_reference?: string
           qr_token?: string
+          source?: string
           status?: string
           ticket_code?: string
           ticket_type_id?: string
+          supported_club?: string
+          delivery_mode?: string
+          template_version?: string
+          ticket_image_path?: string | null
+          ticket_pdf_path?: string | null
           unit_number?: number
+          updated_at?: string
         }
         Relationships: [
           {
@@ -903,6 +969,14 @@ export type Database = {
           paid_player_registrations: number
         }[]
       }
+      get_ticket_analytics: {
+        Args: { p_edition: string }
+        Returns: { total_tickets: number; classique_tickets: number; vip_tickets: number; digital_tickets: number; printed_tickets: number; real_mboa_tickets: number; barca_mboa_tickets: number; checked_in_tickets: number; valid_tickets: number; ticket_revenue_xaf: number }[]
+      }
+      issue_admin_ticket: {
+        Args: { p_edition: string; p_holder_email: string | null; p_holder_name: string; p_holder_phone: string; p_source: string; p_supported_club: string; p_delivery_mode: string; p_type: string }
+        Returns: Json
+      }
       ticket_referral_stats: {
         Args: { p_edition: string }
         Returns: {
@@ -966,6 +1040,10 @@ export type Database = {
         }
         Returns: string
       }
+      reserve_manual_ticket_order_v2: {
+        Args: { p_access_hash: string; p_contact: string; p_delivery_mode: string; p_edition: string; p_email: string; p_name: string; p_phone: string; p_quantity: number; p_referral_sources: string[]; p_request: string; p_supported_club: string; p_type: string }
+        Returns: string
+      }
       reserve_ticket_order: {
         Args: {
           p_access_hash: string
@@ -977,6 +1055,10 @@ export type Database = {
           p_test: boolean
           p_type: string
         }
+        Returns: string
+      }
+      reserve_ticket_order_v2: {
+        Args: { p_access_hash: string; p_delivery_mode: string; p_email: string; p_name: string; p_phone: string; p_quantity: number; p_referral_sources: string[]; p_request: string; p_supported_club: string; p_test: boolean; p_type: string }
         Returns: string
       }
       set_inquiry_status: {

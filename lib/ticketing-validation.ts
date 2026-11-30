@@ -15,7 +15,10 @@ export const referralSourceLabels: Record<string, string> = {
 }
 export const checkoutSchema = z.object({
   type: z.string().uuid(), quantity: z.coerce.number().int().min(1).max(100),
+  supportedClub: z.enum(['real_mboa', 'barca_mboa']),
+  deliveryMode: z.enum(['digital', 'printed']),
   name: z.string().trim().min(2).max(100),
+  email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
   phone: z.string().max(30).refine(v => normalizeCameroonPhone(v) !== null).transform(v => normalizeCameroonPhone(v)!),
   request: z.string().uuid(), access: ticketAccessSchema,
   consent: z.literal('on'), website: z.string().max(0),
@@ -29,4 +32,5 @@ export const paymentEventSchema = z.object({
   currency: z.literal('XAF'), outcome: z.enum(['successful', 'failed']),
 })
 export const orderStatusLabels: Record<string, string> = { pending: 'En attente', paid: 'Confirmée', failed: 'Paiement refusé', expired: 'Réservation expirée', cancelled: 'Annulée' }
-export const ticketStatusLabels: Record<string, string> = { valid: 'Valide', used: 'Déjà utilisé', void: 'Annulé' }
+export const ticketStatusLabels: Record<string, string> = { valid: 'Valide', used: 'Déjà utilisé', cancelled: 'Annulé', refunded: 'Remboursé', void: 'Invalidé' }
+export const supportedClubLabels: Record<string, string> = { real_mboa: 'Real Mboa', barca_mboa: 'Barça Mboa' }
