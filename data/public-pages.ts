@@ -41,9 +41,9 @@ export const publicPages: PublicPageCopy[] = [
     eyebrow: '8E ÉDITION',
     title: 'Le rendez-vous de Douala.',
     description:
-      'Le 19 décembre 2026 à Omnisports Bépanda. Les informations officielles seront publiées ici.',
+      'Le 20 décembre 2026 au Stade Annexe Bepanda. Les informations officielles seront publiées ici.',
     status: 'Édition à venir',
-    facts: ['19 décembre 2026', 'Omnisports Bépanda', 'Douala, Cameroun'],
+    facts: ['20 décembre 2026', 'Stade Annexe Bepanda', 'Douala, Cameroun'],
     links: [
       { label: 'Programme', href: '/programme' },
       { label: 'Billetterie', href: '/tickets' },
@@ -54,7 +54,7 @@ export const publicPages: PublicPageCopy[] = [
     eyebrow: 'LES ÉQUIPES',
     title: 'Real Mboa face à Barça Mboa.',
     description:
-      'Découvrez les effectifs annoncés pour la 8e édition du 19 décembre 2026.',
+      'Découvrez les effectifs annoncés pour la 8e édition du 20 décembre 2026.',
     status: 'Effectifs à venir',
     kind: 'teams',
   },
@@ -75,7 +75,7 @@ export const publicPages: PublicPageCopy[] = [
   },
   {
     path: '/programme',
-    eyebrow: 'LE 19 DÉCEMBRE',
+    eyebrow: 'LE 20 DÉCEMBRE',
     title: 'Le programme.',
     description:
       'Les activités et horaires détaillés seront publiés dès leur confirmation par l’organisation.',

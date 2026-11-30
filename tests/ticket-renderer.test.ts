@@ -6,7 +6,7 @@ import { BinaryBitmap, HybridBinarizer, QRCodeReader, RGBLuminanceSource } from 
 import { renderTicketArtwork, type TicketRenderEdition, type TicketRenderRecord } from '../lib/tickets/ticket-renderer'
 import { ticketRegions, ticketTemplates } from '../lib/tickets/ticket-template-config'
 
-const edition: TicketRenderEdition = { edition_number: 8, name: 'CLASSICO MBOA · 8E ÉDITION', event_date: '2026-12-19', event_time: '13:00:00', venue: 'STADE ANNEXE BÉPANDA', city: 'DOUALA', timezone: 'Africa/Douala', season_label: '2026/2027' }
+const edition: TicketRenderEdition = { edition_number: 8, name: 'CLASSICO MBOA · 8E ÉDITION', event_date: '2026-12-20', event_time: '13:00:00', venue: 'STADE ANNEXE BEPANDA', city: 'DOUALA', timezone: 'Africa/Douala', season_label: '2026/2027' }
 const baseTicket: TicketRenderRecord = {
   id: '00000000-0000-4000-8000-000000000001', edition_id: 'edition-8', ticket_type_id: '00000000-0000-4000-8000-000000000002', order_id: '00000000-0000-4000-8000-000000000003',
   ticket_code: 'CM8-RM-000001', qr_token: 'a'.repeat(64), public_reference: 'b'.repeat(32), holder_name: 'TEST VISITOR', supported_club: 'real_mboa', delivery_mode: 'digital', price_xaf: 1000, status: 'valid', is_test: false,

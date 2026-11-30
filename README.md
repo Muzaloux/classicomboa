@@ -30,8 +30,8 @@ For a fresh checkout, copy `.env.example` to `.env.local` and follow [the setup 
 
 ## Edition 8 Facts
 
-- Date: 19 December 2026
-- Venue: Omnisports Bépanda
+- Date: 20 December 2026
+- Venue: Stade Annexe Bepanda
 - City: Douala, Cameroon
 - Timezone: Africa/Douala
 - Locale: fr-CM

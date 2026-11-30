@@ -108,7 +108,7 @@ Run npm test and npm run verify:routes. The explicitly targeted scripts/live-tic
 
 ## Live manual Mobile Money operations
 
-Use TICKETING_MODE=manual. The test webhook stays disabled. No payment API credentials are needed for this mode. Migrations 004/005 set the date to 2026-12-19, add two real ticket categories and a shared 500-place capacity. Keep TEST_PAYMENT_WEBHOOK_SECRET server-only and unset in production unless explicitly running a test environment.
+Use TICKETING_MODE=manual. The test webhook stays disabled. No payment API credentials are needed for this mode. Migrations 004/005 add two real ticket categories and a shared 500-place capacity. Migration 202612010002 updates the event to 2026-12-20 at Stade Annexe Bepanda. Keep TEST_PAYMENT_WEBHOOK_SECRET server-only and unset in production unless explicitly running a test environment.
 
 Checkout opens WhatsApp with Manoel for MoMo or Youana for Mobile Money. Confirm actual receipt in the destination account before opening the matching order at /admin/tickets, entering the received amount and unique transaction receipt, checking the verification box and issuing tickets. Never treat a WhatsApp draft, client statement or screenshot as receipt verification. A duplicate receipt is rejected. Late receipts with insufficient capacity require staff resolution; do not request a second payment.
 

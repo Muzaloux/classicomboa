@@ -16,7 +16,7 @@ const pages: Record<string, { title: string; subtitle: string; photo: string }> 
   teams: { title: 'REAL MBOA FACE À BARÇA MBOA.', subtitle: 'Deux équipes. Une rivalité. Une seule passion.', photo: 'images/branding/og/match-action.jpg' },
   players: { title: 'LES VISAGES DU CLASSICO.', subtitle: 'Découvrez les joueurs de l’édition.', photo: 'images/social/team-6687.jpg' },
   programme: { title: 'LE PROGRAMME.', subtitle: 'Une journée de football et de culture à Douala.', photo: 'images/branding/og/match-action.jpg' },
-  tickets: { title: 'VOTRE PLACE AU CLASSICO.', subtitle: 'Préparez votre venue à Omnisports Bépanda.', photo: 'images/branding/og/crowd.jpg' },
+  tickets: { title: 'VOTRE PLACE AU CLASSICO.', subtitle: 'Préparez votre venue au Stade Annexe Bepanda.', photo: 'images/branding/og/crowd.jpg' },
   vote: { title: 'LA PAROLE AU PUBLIC.', subtitle: 'Votes, distinctions et résultats.', photo: 'images/branding/og/supporters.jpg' },
   'vote-results': { title: 'LES RÉSULTATS.', subtitle: 'Les choix de la communauté Classico Mboa.', photo: 'images/branding/og/supporters.jpg' },
   tombola: { title: 'LA TOMBOLA CLASSICO MBOA.', subtitle: 'Participez et suivez les résultats du tirage.', photo: 'images/branding/og/crowd.jpg' },
@@ -59,7 +59,7 @@ export async function GET(request: Request) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, color: '#c8ee6a', fontSize: 19, fontWeight: 700, letterSpacing: 4 }}>
           <span>CLASSICO MBOA</span><span style={{ width: 46, height: 2, background: '#c8ee6a' }} /><span style={{ color: '#f6f3ec', letterSpacing: 2 }}>DOUALA · CAMEROUN</span>
         </div>
-        <div style={{ display: 'flex', marginTop: 52, color: '#c8ee6a', fontSize: 21, fontWeight: 700, letterSpacing: 3 }}>8E ÉDITION · 19 DÉCEMBRE 2026</div>
+        <div style={{ display: 'flex', marginTop: 52, color: '#c8ee6a', fontSize: 21, fontWeight: 700, letterSpacing: 3 }}>8E ÉDITION · {formatEventDate(currentEdition.eventDate).toLocaleUpperCase('fr-CM')}</div>
         <div style={{ display: 'flex', flexDirection: 'column', maxWidth: 700, marginTop: 18, color: '#fff', fontSize: 56, fontWeight: 800, lineHeight: 1.04, letterSpacing: -1.5 }}>{page.title}</div>
         <div style={{ display: 'flex', maxWidth: 660, marginTop: 18, color: 'rgba(246,243,236,.86)', fontSize: 25, lineHeight: 1.3 }}>{page.subtitle}</div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, marginTop: 'auto', paddingTop: 19, borderTop: '2px solid rgba(200,238,106,.9)' }}>
