@@ -49,5 +49,12 @@ export function ScrollPanImage({ slides }: { slides: { src: StaticImageData; alt
     }
   }, [])
 
-  return <div ref={image} className="hero-slides">{slides.map((slide, index) => <Image key={index} className={index === active ? 'hero-slide is-active' : 'hero-slide'} src={slide.src} alt={slide.alt} fill sizes="100vw" preload={index === 0} placeholder="blur" aria-hidden={index === active ? undefined : true} style={{ objectFit: 'cover', objectPosition: '24% 50%' }} />)}</div>
+  const next = (active + 1) % slides.length
+
+  return <div ref={image} className="hero-slides">{slides.map((slide, index) => {
+    // Only fetch the visible slide and the next one. The full-screen slides share
+    // the same bounds, so the browser otherwise eagerly downloads every image.
+    if (index !== active && index !== next) return null
+    return <Image key={index} className={index === active ? 'hero-slide is-active' : 'hero-slide'} src={slide.src} alt={slide.alt} fill sizes="100vw" preload={index === active} placeholder="blur" aria-hidden={index === active ? undefined : true} style={{ objectFit: 'cover', objectPosition: '24% 50%' }} />
+  })}</div>
 }
