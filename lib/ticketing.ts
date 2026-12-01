@@ -1,6 +1,7 @@
 import 'server-only'
 import { createHash, createHmac } from 'node:crypto'
 import { cookies } from 'next/headers'
+import { unstable_cache } from 'next/cache'
 import { notFound } from 'next/navigation'
 import { createAdminSupabase } from './supabase/admin'
 import { referenceSchema, ticketAccessSchema, paymentEventSchema } from './ticketing-validation'
@@ -21,6 +22,14 @@ export const ticketAccessHash = (token: string) => {
 }
 export const ticketAccessHashes = (token: string) => [...new Set([accessHash(token), ticketAccessHash(token)])]
 export const orderCookie = (reference: string) => 'cm_order_' + reference.replace(/^C[MVT]-/, '')
+const getCachedTicketCatalog = unstable_cache(async (editionId: string, testMode: boolean) => {
+  const { data, error } = await createAdminSupabase().rpc('ticket_catalog', { p_edition: editionId, p_test: testMode })
+  if (error) {
+    console.error('[ticket_catalog] Supabase RPC failed', { code: error.code, message: error.message, details: error.details, hint: error.hint })
+    throw new Error('La billetterie est momentanément indisponible.')
+  }
+  return data ?? []
+}, ['ticket-catalog-v1'], { revalidate: 10, tags: ['ticket-catalog'] })
 export async function rememberOrder(reference: string, token: string) {
   (await cookies()).set(orderCookie(reference), token, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/tickets', maxAge: 60 * 60 * 24 * 30 })
 }
@@ -35,17 +44,7 @@ export async function ownedOrder(reference: string) {
 }
 export async function ticketCatalog() {
   if (!ticketingEnabled()) return []
-  const { data, error } = await createAdminSupabase().rpc('ticket_catalog', { p_edition: currentEdition.id, p_test: testTicketingEnabled() })
-  if (error) {
-    console.error('[ticket_catalog] Supabase RPC failed', {
-      code: error.code,
-      message: error.message,
-      details: error.details,
-      hint: error.hint,
-    })
-    throw new Error('La billetterie est momentanément indisponible.')
-  }
-  return data ?? []
+  return getCachedTicketCatalog(currentEdition.id, testTicketingEnabled())
 }
 export async function processTestPayment(body: string, timestamp: string | null, signature: string | null) {
   if (!testTicketingEnabled()) return { ok: false, status: 404, message: 'Unavailable' } as const

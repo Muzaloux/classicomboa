@@ -4,13 +4,12 @@ import { normalizeCameroonPhone } from './validation'
 export const referenceSchema = z.string().regex(/^(CM-[a-f0-9]{32}|[A-HJ-NP-Z2-9]{6})$/)
 export const accessTokenSchema = z.string().regex(/^[a-f0-9]{64}$/)
 export const ticketAccessSchema = z.union([z.string().regex(/^\d{6}$/), accessTokenSchema])
-export const referralSourceKeys = ['friends', 'facebook', 'instagram', 'whatsapp', 'influencer_tik_dengue', 'influencer_willy_namaso'] as const
+export const referralSourceKeys = ['friends', 'facebook', 'instagram', 'whatsapp', 'influencer_willy_namaso'] as const
 export const referralSourceLabels: Record<string, string> = {
   friends: 'Friends',
   facebook: 'Facebook',
   instagram: 'Instagram',
   whatsapp: 'WhatsApp',
-  influencer_tik_dengue: 'Tik Dengue',
   influencer_willy_namaso: 'Willy Namaso',
 }
 export const checkoutSchema = z.object({
