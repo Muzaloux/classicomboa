@@ -6,6 +6,7 @@ import { currentEdition } from '../../../data/current-edition'
 import { normalizeCameroonPhone } from '../../../lib/validation'
 import { redirect } from 'next/navigation'
 import type { FormState } from '../../../lib/forms'
+import { sendTicketDeliveryEmail } from '../../../lib/tickets/email-delivery'
 
 const typeSchema = z.object({ id: z.string().uuid(), name: z.string().trim().min(2).max(100), price: z.coerce.number().int().min(0).max(10000000), capacity: z.coerce.number().int().min(0).max(1000000), status: z.enum(['draft', 'active', 'paused', 'closed']) })
 const issueSchema = z.object({ type: z.string().uuid(), name: z.string().trim().min(2).max(100), phone: z.string().max(30).transform(value => normalizeCameroonPhone(value)).pipe(z.string().min(1)), email: z.string().trim().max(254).optional().default(''), supportedClub: z.enum(['real_mboa','barca_mboa']), deliveryMode: z.enum(['digital','printed']), source: z.enum(['admin_manual','sponsor','staff','complimentary']) })
@@ -25,19 +26,46 @@ export async function issueTicket(_state: FormState, form: FormData): Promise<Fo
     const message = error?.message.includes('SOLD_OUT') ? 'La capacité de cette catégorie ou de l’édition est atteinte.' : 'Le billet n’a pas pu être délivré. Vérifiez la catégorie et réessayez.'
     return { status: 'error', message }
   }
-  const result = data as { id: string }
+  const result = data as { id: string; order_reference?: string }
+  const { data: ticket } = await identity.supabase.from('tickets').select('id,ticket_code,holder_name,holder_email,public_reference,qr_token,ticket_pdf_path').eq('id', result.id).maybeSingle()
+  const emailResult = ticket?.holder_email ? await sendTicketDeliveryEmail(ticket.holder_email, ticket.holder_name, [ticket], `admin-ticket-${ticket.id}`) : 'no_recipient'
   revalidatePath('/admin/tickets', 'layout')
-  redirect('/admin/tickets/' + result.id)
+  redirect(`/admin/tickets/${result.id}?email=${emailResult}`)
 }
 export async function confirmManualPayment(_state: FormState, form: FormData): Promise<FormState> {
   const identity = await getRoleAccess(currentEdition.id, ['admin', 'manager'])
   if (!identity) return { status: 'error', message: 'Accès refusé.' }
   const parsed = z.object({ reference: z.string().regex(/^(CM-[a-f0-9]{32}|[A-HJ-NP-Z2-9]{6})$/), amount: z.coerce.number().int().nonnegative(), receipt: z.string().trim().min(6).max(100), confirmed: z.literal('on') }).safeParse(Object.fromEntries(form))
   if (!parsed.success) return { status: 'error', message: 'Indiquez le montant reçu, la référence de transaction et confirmez la vérification du compte destinataire.' }
+  const { data: orderBefore } = await identity.supabase.from('ticket_orders').select('id,status').eq('edition_id', currentEdition.id).eq('reference', parsed.data.reference).maybeSingle()
   const { data, error } = await identity.supabase.rpc('confirm_manual_payment', { p_edition: currentEdition.id, p_reference: parsed.data.reference, p_amount: parsed.data.amount, p_receipt: parsed.data.receipt })
   if (error || data !== 'paid') return { status: 'error', message: error?.message.includes('AMOUNT_MISMATCH') ? 'Le montant reçu ne correspond pas à la commande.' : error?.message.includes('SOLD_OUT') ? 'Plus assez de places : ne délivrez pas de billet. Contactez le client pour résoudre ce paiement.' : error?.code === '23505' ? 'Ce reçu a déjà été utilisé pour une autre commande.' : 'Confirmation impossible. Vérifiez la commande et le reçu.' }
+  let emailMessage = ''
+  if (orderBefore && orderBefore.status !== 'paid') {
+    const [{ data: order }, { data: tickets }] = await Promise.all([
+      identity.supabase.from('ticket_orders').select('customer_name,customer_email').eq('id', orderBefore.id).single(),
+      identity.supabase.from('tickets').select('id,ticket_code,holder_name,holder_email,public_reference,qr_token,ticket_pdf_path').eq('order_id', orderBefore.id).order('unit_number'),
+    ])
+    const delivery = await sendTicketDeliveryEmail(order?.customer_email ?? null, order?.customer_name ?? '', tickets ?? [], `paid-order-${orderBefore.id}`)
+    emailMessage = delivery === 'sent' ? ' Le billet a été envoyé par e-mail.' : delivery === 'not_configured' ? ' L’e-mail n’est pas encore configuré ; vous pouvez le renvoyer depuis le détail de la commande.' : delivery === 'no_recipient' ? ' Aucun e-mail client n’est enregistré ; partagez le lien de commande.' : ' L’envoi de l’e-mail a échoué ; réessayez depuis le détail de la commande.'
+  }
   revalidatePath('/admin/tickets', 'layout'); revalidatePath('/tickets', 'layout')
-  return { status: 'success', message: 'Paiement confirmé et billets délivrés. Le client peut actualiser sa commande.' }
+  return { status: 'success', message: `Paiement confirmé et billets délivrés.${emailMessage} Le client peut actualiser sa commande.` }
+}
+
+export async function resendOrderTickets(_state: FormState, form: FormData): Promise<FormState> {
+  const identity = await getRoleAccess(currentEdition.id, ['admin', 'manager'])
+  if (!identity) return { status: 'error', message: 'Accès refusé.' }
+  const reference = z.string().regex(/^(CM-[a-f0-9]{32}|[A-HJ-NP-Z2-9]{6})$/).safeParse(form.get('reference'))
+  if (!reference.success) return { status: 'error', message: 'Référence de commande incorrecte.' }
+  const { data: order } = await identity.supabase.from('ticket_orders').select('id,customer_name,customer_email,status,is_test').eq('edition_id', currentEdition.id).eq('reference', reference.data).maybeSingle()
+  if (!order || order.is_test || order.status !== 'paid') return { status: 'error', message: 'Commande payée introuvable.' }
+  const { data: tickets, error } = await identity.supabase.from('tickets').select('id,ticket_code,holder_name,holder_email,public_reference,qr_token,ticket_pdf_path').eq('order_id', order.id).order('unit_number')
+  if (error || !tickets?.length) return { status: 'error', message: 'Aucun billet délivré pour cette commande.' }
+  const delivery = await sendTicketDeliveryEmail(order.customer_email, order.customer_name, tickets, `resent-order-${order.id}-${Date.now()}`)
+  return delivery === 'sent'
+    ? { status: 'success', message: `Billets renvoyés à ${order.customer_email}.` }
+    : { status: 'error', message: delivery === 'not_configured' ? 'Configurez d’abord RESEND_API_KEY et RESEND_FROM_EMAIL dans Netlify.' : delivery === 'no_recipient' ? 'Aucune adresse e-mail n’est enregistrée pour cette commande.' : 'L’envoi a échoué. Vérifiez l’expéditeur Resend puis réessayez.' }
 }
 export async function saveTicketType(_state: FormState, form: FormData): Promise<FormState> {
   const identity = await getRoleAccess(currentEdition.id, ['admin', 'manager'])

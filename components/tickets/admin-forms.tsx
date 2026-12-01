@@ -1,11 +1,16 @@
 'use client'
 import { useActionState, useEffect, useRef, useState } from 'react'
-import { saveTicketType, cancelTicket, scanTicket, confirmManualPayment, issueTicket } from '../../app/admin/tickets/actions'
+import { saveTicketType, cancelTicket, scanTicket, confirmManualPayment, issueTicket, resendOrderTickets } from '../../app/admin/tickets/actions'
 import { initialFormState } from '../../lib/forms'
 import { FormFeedback } from '../forms/form-feedback'
 export function ConfirmPaymentForm({ reference, amount }: { reference: string; amount: number }) {
   const [state, action, pending] = useActionState(confirmManualPayment, initialFormState)
   return <form className="platform-form" action={action} onReset={event => event.preventDefault()}><h2>Confirmer le paiement reçu</h2><p>Vérifiez la transaction dans le compte Mobile Money destinataire. Un message ou une capture d’écran du client ne suffit pas. Montant attendu : {amount} XAF.</p><input name="reference" value={reference} type="hidden" /><fieldset disabled={pending}><label>Montant réellement reçu en XAF<input name="amount" type="number" min={0} required /></label><label>Référence unique du reçu Mobile Money<input name="receipt" required minLength={6} maxLength={100} autoComplete="off" /></label><label className="checkbox-label"><input name="confirmed" type="checkbox" required />J’ai vérifié la réception de ce montant dans le compte destinataire.</label><button className="button button-primary">{pending ? 'Confirmation…' : 'Confirmer et délivrer les billets'}</button></fieldset><FormFeedback state={state} /></form>
+}
+
+export function ResendTicketsForm({ reference, email }: { reference: string; email: string | null }) {
+  const [state, action, pending] = useActionState(resendOrderTickets, initialFormState)
+  return <form className="platform-form" action={action}><input type="hidden" name="reference" value={reference} /><p>Renvoie les billets PDF à {email || 'l’adresse enregistrée sur la commande'}.</p><button className="button button-outline" disabled={pending}>{pending ? 'Envoi…' : 'Renvoyer les billets par e-mail'}</button><FormFeedback state={state} /></form>
 }
 
 export function IssueTicketForm({ types }: { types: Array<{ id: string; name: string; price_xaf: number }> }) {
