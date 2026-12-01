@@ -5,10 +5,14 @@ import { currentEdition } from '../../../data/current-edition'
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get('code')
+  const tokenHash = request.nextUrl.searchParams.get('token_hash')
+  const tokenType = request.nextUrl.searchParams.get('type')
   const next = request.nextUrl.searchParams.get('next')
-  if (code && supabaseConfig()) {
+  if ((code || (tokenHash && tokenType === 'recovery')) && supabaseConfig()) {
     const supabase = await createServerSupabase()
-    const { error } = await supabase.auth.exchangeCodeForSession(code)
+    const { error } = code
+      ? await supabase.auth.exchangeCodeForSession(code)
+      : await supabase.auth.verifyOtp({ token_hash: tokenHash!, type: 'recovery' })
     if (!error) {
       const access = await supabase.rpc('has_edition_role', { p_edition: currentEdition.id, p_roles: ['admin', 'manager', 'support', 'checkin', 'editor'] })
       if (!access.error && access.data === true) {
