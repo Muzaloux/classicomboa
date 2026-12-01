@@ -4,9 +4,11 @@ import { Navbar } from '../components/layout/navbar'
 import { Footer } from '../components/layout/footer'
 import { OfflineStatus } from '../components/shared/offline-status'
 import { SiteMotion } from '../components/shared/site-motion'
+import { SiteRouteShell } from '../components/layout/site-route-shell'
 import { socialOpenGraph, socialTwitter } from '../lib/social-metadata'
 import '../src/styles.css'
 import '../src/premium.css'
+import '../src/admin.css'
 
 const bodyFont = DM_Sans({ subsets: ['latin'], variable: '--font-body', display: 'swap' })
 const displayFont = Oswald({ subsets: ['latin'], variable: '--font-display', display: 'swap' })
@@ -21,5 +23,5 @@ export const metadata: Metadata = {
   icons: { apple: '/icons/classico-180.png' },
 }
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="fr" translate="yes" className={bodyFont.variable + ' ' + displayFont.variable}><body><a className="skip-link" href="#main-content">Aller au contenu</a><Navbar /><OfflineStatus />{children}<Footer /><SiteMotion /></body></html>
+  return <html lang="fr" translate="yes" className={bodyFont.variable + ' ' + displayFont.variable}><body><a className="skip-link" href="#main-content">Aller au contenu</a><SiteRouteShell publicHeader={<><Navbar /><OfflineStatus /></>} publicFooter={<><Footer /><SiteMotion /></>}>{children}</SiteRouteShell></body></html>
 }
