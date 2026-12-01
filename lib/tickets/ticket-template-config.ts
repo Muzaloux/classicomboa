@@ -7,6 +7,13 @@ export const ticketTemplates: Record<TicketTemplateKey, { file: string; accent: 
   barca_mboa: { file: path.join(process.cwd(), 'assets/tickets/templates/barca-mboa/ticket-reference.png'), accent: '#ffc400' },
 }
 
+export const ticketTemplateVersion = 'v2'
+export const ticketSponsorLogo = {
+  file: path.join(process.cwd(), 'public/images/sponsors/sponsor-1-transparent.png'),
+  plate: { x: 760, y: 780, width: 354, height: 90, radius: 5 },
+  logo: { x: 777, y: 787, width: 320, height: 76 },
+}
+
 // Coordinates are measured on the supplied approved 1671 × 941 templates.
 // They cover only the example ticket data and place values back inside the
 // same printed regions; sponsor artwork, brand marks and the ticket frame stay intact.

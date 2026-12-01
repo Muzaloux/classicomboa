@@ -1,12 +1,13 @@
 import 'server-only'
 import { createAdminSupabase } from '../supabase/admin'
 import { renderTicketArtwork, type TicketRenderEdition, type TicketRenderRecord, type TicketRenderType } from './ticket-renderer'
+import { ticketTemplateVersion } from './ticket-template-config'
 
 export async function ensureTicketArtifacts(ticketId: string, force = false) {
   const db = createAdminSupabase()
-  const { data: ticket, error: ticketError } = await db.from('tickets').select('id,edition_id,ticket_type_id,order_id,ticket_code,qr_token,public_reference,holder_name,supported_club,delivery_mode,price_xaf,status,is_test,artifact_status,ticket_image_path,ticket_pdf_path').eq('id', ticketId).maybeSingle()
+  const { data: ticket, error: ticketError } = await db.from('tickets').select('id,edition_id,ticket_type_id,order_id,ticket_code,qr_token,public_reference,holder_name,supported_club,delivery_mode,price_xaf,status,is_test,artifact_status,ticket_image_path,ticket_pdf_path,template_version').eq('id', ticketId).maybeSingle()
   if (ticketError || !ticket) throw new Error('TICKET_NOT_FOUND')
-  if (!force && ticket.artifact_status === 'generated' && ticket.ticket_image_path && ticket.ticket_pdf_path) return { imagePath: ticket.ticket_image_path, pdfPath: ticket.ticket_pdf_path }
+  if (!force && ticket.artifact_status === 'generated' && ticket.ticket_image_path && ticket.ticket_pdf_path && ticket.template_version === ticketTemplateVersion) return { imagePath: ticket.ticket_image_path, pdfPath: ticket.ticket_pdf_path }
   try {
     const [typeResult, editionResult] = await Promise.all([
       db.from('ticket_types').select('name,price_xaf').eq('id', ticket.ticket_type_id).single(),
@@ -22,7 +23,7 @@ export async function ensureTicketArtifacts(ticketId: string, force = false) {
       storage.upload(pdfPath, artifacts.pdf, { contentType: 'application/pdf', upsert: true, cacheControl: '0' }),
     ])
     if (pngUpload.error || pdfUpload.error) throw new Error('TICKET_ARTIFACT_UPLOAD_FAILED')
-    const { error: updateError } = await db.from('tickets').update({ artifact_status: 'generated', ticket_image_path: imagePath, ticket_pdf_path: pdfPath, template_version: 'v1', updated_at: new Date().toISOString() }).eq('id', ticket.id)
+    const { error: updateError } = await db.from('tickets').update({ artifact_status: 'generated', ticket_image_path: imagePath, ticket_pdf_path: pdfPath, template_version: ticketTemplateVersion, updated_at: new Date().toISOString() }).eq('id', ticket.id)
     if (updateError) throw new Error('TICKET_ARTIFACT_SAVE_FAILED')
     return { imagePath, pdfPath }
   } catch (error) {

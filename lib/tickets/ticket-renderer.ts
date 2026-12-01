@@ -2,7 +2,7 @@ import fs from 'node:fs/promises'
 import QRCode from 'qrcode'
 import sharp from 'sharp'
 import { formatXaf } from '../formatting'
-import { ticketCanvas, ticketRegions, ticketTemplates, type TicketTemplateKey } from './ticket-template-config'
+import { ticketCanvas, ticketRegions, ticketSponsorLogo, ticketTemplates, type TicketTemplateKey } from './ticket-template-config'
 
 export type TicketRenderRecord = {
   id: string; edition_id: string; ticket_type_id: string; order_id: string
@@ -80,11 +80,18 @@ export function makeTicketPdf(jpeg: Buffer, width: number, height: number) {
 export async function renderTicketArtwork(ticket: TicketRenderRecord, type: TicketRenderType, edition: TicketRenderEdition) {
   const template = ticketTemplates[ticket.supported_club as TicketTemplateKey]
   if (!template) throw new Error('UNKNOWN_TICKET_CLUB')
-  const background = await fs.readFile(template.file)
+  const [background, sponsorLogoSource] = await Promise.all([
+    fs.readFile(template.file),
+    fs.readFile(ticketSponsorLogo.file),
+  ])
   const qrContent = `https://classicomboa.com/tickets/my/${ticket.public_reference}?token=${ticket.qr_token}`
   const qr = await QRCode.toBuffer(qrContent, { type: 'png', width: 640, margin: 3, errorCorrectionLevel: 'Q', color: { dark: '#000000', light: '#ffffff' } })
   const qrPng = await sharp(qr).resize(ticketRegions.qr.imageSize, ticketRegions.qr.imageSize, { fit: 'contain' }).png().toBuffer()
+  const sponsorLogo = await sharp(sponsorLogoSource).trim().resize(ticketSponsorLogo.logo.width, ticketSponsorLogo.logo.height, { fit: 'contain' }).png().toBuffer()
+  const sponsorPlate = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${ticketCanvas.width}" height="${ticketCanvas.height}"><rect x="${ticketSponsorLogo.plate.x}" y="${ticketSponsorLogo.plate.y}" width="${ticketSponsorLogo.plate.width}" height="${ticketSponsorLogo.plate.height}" rx="${ticketSponsorLogo.plate.radius}" fill="#fff"/></svg>`)
   const png = await sharp(background).composite([
+    { input: sponsorPlate, top: 0, left: 0 },
+    { input: sponsorLogo, top: ticketSponsorLogo.logo.y, left: ticketSponsorLogo.logo.x },
     { input: overlaySvg(ticket, type, edition), top: 0, left: 0 },
     { input: qrPng, top: ticketRegions.qr.y + Math.round((ticketRegions.qr.height - ticketRegions.qr.imageSize) / 2), left: ticketRegions.qr.x + Math.round((ticketRegions.qr.width - ticketRegions.qr.imageSize) / 2) },
   ]).png().toBuffer()
