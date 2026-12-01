@@ -2,8 +2,8 @@ import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
-    '/admin/tickets/issue': ['./public/images/sponsors/pris-k.png', './public/images/sponsors/sponsor-1-transparent.png'],
-    '/admin/tickets/[reference]': ['./assets/tickets/templates/**/*', './public/images/sponsors/pris-k.png', './public/images/sponsors/sponsor-1-transparent.png'],
+    '/admin/tickets/issue': ['./public/classico-mboa-logo-transparent.png', './public/images/sponsors/pris-k.png', './public/images/sponsors/sponsor-1-transparent.png'],
+    '/admin/tickets/[reference]': ['./assets/tickets/templates/**/*', './public/classico-mboa-logo-transparent.png', './public/images/sponsors/pris-k.png', './public/images/sponsors/sponsor-1-transparent.png'],
     '/tickets/order/[reference]': ['./assets/tickets/templates/**/*', './public/images/sponsors/sponsor-1-transparent.png'],
     '/tickets/my/[reference]': ['./assets/tickets/templates/**/*', './public/images/sponsors/sponsor-1-transparent.png'],
     '/tickets/download/[reference]': ['./assets/tickets/templates/**/*', './public/images/sponsors/sponsor-1-transparent.png'],
