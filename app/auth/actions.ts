@@ -6,6 +6,7 @@ import { supabaseConfig } from '../../lib/supabase/config'
 import { emailSchema } from '../../lib/validation'
 import type { FormState } from '../../lib/forms'
 import { currentEdition } from '../../data/current-edition'
+import { sendOrganizerPasswordReset } from '../../lib/auth/password-reset-email'
 
 const authSchema = z.object({
   mode: z.enum(['password', 'send-code', 'verify-code', 'reset-password']),
@@ -42,9 +43,8 @@ export async function authenticate(_previous: FormState, form: FormData): Promis
       } catch {
         return { status: 'error', message: 'Le lien de réinitialisation n’est pas configuré. Contactez l’équipe technique.' }
       }
-      const { error } = await supabase.auth.resetPasswordForEmail(value.email, { redirectTo })
-      if (error?.status === 429) return { status: 'error', message: 'Veuillez patienter avant de demander un autre lien.' }
-      if (error) return { status: 'error', message: 'Le lien n’a pas pu être envoyé pour le moment. Réessayez plus tard.' }
+      const sent = await sendOrganizerPasswordReset(value.email, redirectTo)
+      if (!sent) return { status: 'error', message: 'Le lien n’a pas pu être envoyé. Vérifiez que Resend est configuré et que info@classicomboa.com est un expéditeur vérifié.' }
       return { status: 'success', message: 'Si un compte organisateur existe pour cette adresse, un lien de réinitialisation a été envoyé. Consultez aussi les courriers indésirables.' }
     }
     if (value.mode === 'send-code') {
