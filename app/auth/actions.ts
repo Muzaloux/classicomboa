@@ -6,7 +6,7 @@ import { supabaseConfig } from '../../lib/supabase/config'
 import { emailSchema } from '../../lib/validation'
 import type { FormState } from '../../lib/forms'
 import { currentEdition } from '../../data/current-edition'
-import { sendOrganizerPasswordReset } from '../../lib/auth/password-reset-email'
+import { sendOrganizerLoginCode, sendOrganizerPasswordReset } from '../../lib/auth/password-reset-email'
 
 const authSchema = z.object({
   mode: z.enum(['password', 'send-code', 'verify-code', 'reset-password']),
@@ -48,13 +48,13 @@ export async function authenticate(_previous: FormState, form: FormData): Promis
       return { status: 'success', message: 'Si un compte organisateur existe pour cette adresse, un lien de réinitialisation a été envoyé. Consultez aussi les courriers indésirables.' }
     }
     if (value.mode === 'send-code') {
-      const { error } = await supabase.auth.signInWithOtp({ email: value.email, options: { shouldCreateUser: false } })
-      // Identical response for unknown accounts and accepted requests prevents enumeration.
-      if (error?.status === 429) return { status: 'error', message: 'Veuillez patienter avant de demander un autre code.' }
+      const codeResult = await sendOrganizerLoginCode(value.email)
+      if (codeResult === 'not_configured' || codeResult === 'failed') return { status: 'error', message: 'Le code n’a pas pu être envoyé. Réessayez dans quelques instants ou connectez-vous avec votre mot de passe.' }
+      // Identical response for unknown accounts and accepted requests prevents account enumeration.
       return { status: 'success', message: 'Si un compte existe pour cette adresse, un code de connexion sera envoyé. Consultez aussi les courriers indésirables.' }
     }
     const { error } = value.mode === 'verify-code'
-      ? await supabase.auth.verifyOtp({ email: value.email, token: value.token!, type: 'email' })
+      ? await supabase.auth.verifyOtp({ email: value.email, token: value.token!, type: 'magiclink' })
       : await supabase.auth.signInWithPassword({ email: value.email, password: value.password! })
     if (error) return { status: 'error', message: 'Connexion refusée. Vérifiez vos identifiants, la confirmation de votre e-mail ou la validité du code.' }
     const access = await supabase.rpc('has_edition_role', { p_edition: currentEdition.id, p_roles: ['admin', 'manager', 'support', 'checkin', 'editor'] })
