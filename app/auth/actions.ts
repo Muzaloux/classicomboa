@@ -17,7 +17,7 @@ const authSchema = z.object({
   if (value.mode === 'password' && (!value.password || value.password.length < 1)) {
     ctx.addIssue({ code: 'custom', path: ['password'], message: 'Indiquez votre mot de passe.' })
   }
-  if (value.mode === 'verify-code' && !/^\d{6,8}$/.test(value.token ?? '')) {
+  if (value.mode === 'verify-code' && !/^\d{8}$/.test(value.token ?? '')) {
     ctx.addIssue({ code: 'custom', path: ['token'], message: 'Indiquez le code reçu par e-mail.' })
   }
 })
@@ -68,6 +68,27 @@ export async function authenticate(_previous: FormState, form: FormData): Promis
   }
   if (signedIn) redirect('/admin')
   return { status: 'error', message: 'Connexion impossible pour le moment.' }
+}
+
+export async function completePasswordRecovery(form: FormData): Promise<void> {
+  const parsed = z.object({ tokenHash: z.string().trim().regex(/^[a-zA-Z0-9_-]{16,256}$/) }).safeParse({ tokenHash: form.get('tokenHash') })
+  if (!parsed.success || !supabaseConfig()) redirect('/auth/sign-in?error=confirmation')
+  let supabase: Awaited<ReturnType<typeof createServerSupabase>>
+  let verificationFailed = false
+  try {
+    supabase = await createServerSupabase()
+    const { error } = await supabase.auth.verifyOtp({ token_hash: parsed.data.tokenHash, type: 'recovery' })
+    verificationFailed = Boolean(error)
+  } catch {
+    redirect('/auth/sign-in?error=confirmation')
+  }
+  if (verificationFailed) redirect('/auth/sign-in?error=confirmation')
+  const access = await supabase.rpc('has_edition_role', { p_edition: currentEdition.id, p_roles: ['admin', 'manager', 'support', 'checkin', 'editor'] })
+  if (access.error || access.data !== true) {
+    await supabase.auth.signOut({ scope: 'local' })
+    redirect('/auth/sign-in?error=access')
+  }
+  redirect('/admin/security?recovery=1')
 }
 
 export async function signOut() {
