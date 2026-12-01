@@ -10,6 +10,6 @@ export async function AdminNav() {
     {manager && <><Link href="/admin">Vue d’ensemble</Link><Link href="/admin/tickets">Billetterie</Link><Link href="/admin/votes">Votes</Link><Link href="/admin/tombola">Tombola</Link><Link href="/admin/players">Joueurs</Link><Link href="/admin/quiz">Quiz quotidien</Link></>}
     {canManageInquiries && <Link href="/admin/demandes">Demandes</Link>}
     {canCheckIn && <Link href="/admin/check-in">Contrôle d’accès</Link>}
-    <Link href="/admin/security">Sécurité du compte</Link>
+    <Link href="/admin/account">Compte et profil</Link>
   </nav>
 }

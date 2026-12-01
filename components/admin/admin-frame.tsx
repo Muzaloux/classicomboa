@@ -4,12 +4,11 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
 import {
-  Activity, Bell, Brain, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ClipboardList,
-  Gift, Handshake, LayoutDashboard, Menu, QrCode, Search, Settings, Shield, Ticket, UserRound, UsersRound,
+  Activity, Bell, Brain, CalendarDays, ChevronLeft, ChevronRight, ClipboardList,
+  Gift, Handshake, LayoutDashboard, Menu, QrCode, Search, Shield, Ticket, UserRound, UsersRound,
   WalletCards, X,
   type LucideIcon,
 } from 'lucide-react'
-import { signOut } from '../../app/auth/actions'
 import { currentEdition } from '../../data/current-edition'
 
 type Capabilities = {
@@ -47,7 +46,7 @@ function groupsFor(capabilities: Capabilities): AdminGroup[] {
   })
   if (capabilities.canUseSecurity) groups.push({
     label: 'Compte',
-    items: [{ label: 'Sécurité', href: '/admin/security', icon: Shield }],
+    items: [{ label: 'Compte et profil', href: '/admin/account', icon: Shield }],
   })
   return groups
 }
@@ -61,7 +60,8 @@ const pageNames: Record<string, string> = {
   '/admin/tombola': 'Tombola',
   '/admin/players': 'Joueurs',
   '/admin/demandes': 'Demandes',
-  '/admin/security': 'Sécurité du compte',
+  '/admin/account': 'Compte et profil',
+  '/admin/security': 'Compte et profil',
 }
 
 function PageTitle({ pathname }: { pathname: string }) {
@@ -92,7 +92,7 @@ export function AdminFrame({ children, email, capabilities }: { children: ReactN
   const links = groups.flatMap(({ items }) => items)
   const [collapsed, setCollapsed] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [panel, setPanel] = useState<'search' | 'notifications' | 'actions' | 'profile' | null>(null)
+  const [panel, setPanel] = useState<'search' | 'notifications' | 'actions' | null>(null)
   const [query, setQuery] = useState('')
   const filteredLinks = query.trim()
     ? links.filter(({ label, href }) => `${label} ${href}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
@@ -131,14 +131,13 @@ export function AdminFrame({ children, email, capabilities }: { children: ReactN
           <button type="button" className={panel === 'search' ? 'is-open' : ''} aria-label="Rechercher un espace administrateur" aria-expanded={panel === 'search'} onClick={() => setPanel(panel === 'search' ? null : 'search')}><Search size={18} /></button>
           <button type="button" className={panel === 'notifications' ? 'is-open' : ''} aria-label="Ouvrir les raccourcis de suivi" aria-expanded={panel === 'notifications'} onClick={() => setPanel(panel === 'notifications' ? null : 'notifications')}><Bell size={18} /></button>
           <button type="button" className="admin-quick-action" aria-expanded={panel === 'actions'} onClick={() => setPanel(panel === 'actions' ? null : 'actions')}><span>+</span> Action rapide</button>
-          <button type="button" className="admin-profile-button" aria-label="Ouvrir le menu du compte" aria-expanded={panel === 'profile'} onClick={() => setPanel(panel === 'profile' ? null : 'profile')}><span className="admin-avatar">{email.slice(0, 1).toUpperCase() || 'O'}</span><span className="admin-profile-email">{email}</span><ChevronDown size={15} /></button>
+          <Link href="/admin/account" className="admin-profile-button" aria-label="Ouvrir mon compte et mon profil"><span className="admin-avatar">{email.slice(0, 1).toUpperCase() || 'O'}</span><span className="admin-profile-email">Mon compte</span></Link>
         </div>
         {panel && <div className={`admin-popover admin-popover-${panel}`}>
           <button className="admin-popover-close" type="button" aria-label="Fermer" onClick={() => setPanel(null)}><X size={16} /></button>
           {panel === 'search' && <div className="admin-popover-content"><label htmlFor="admin-nav-search">Rechercher une page organisateur</label><div className="admin-search-field"><Search size={17} /><input id="admin-nav-search" autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Billetterie, quiz, demandes…" /></div><ul>{filteredLinks.map(({ label, href, icon: Icon }) => <li key={href}><Link href={href} onClick={() => { setPanel(null); setQuery('') }}><Icon size={17} />{label}</Link></li>)}{query && filteredLinks.length === 0 && <li className="admin-search-empty">Aucune page autorisée ne correspond.</li>}</ul><small>Recherche parmi les espaces auxquels votre rôle donne accès.</small></div>}
           {panel === 'notifications' && <div className="admin-popover-content"><strong>Suivi opérationnel</strong><p>Accédez aux espaces qui nécessitent une vérification.</p><ul>{capabilities.canManageInquiries && <li><Link href="/admin/demandes" onClick={() => setPanel(null)}><ClipboardList size={17} />Demandes entrantes</Link></li>}{capabilities.canManage && <><li><Link href="/admin/tickets" onClick={() => setPanel(null)}><WalletCards size={17} />Commandes et paiements</Link></li><li><Link href="/admin/quiz" onClick={() => setPanel(null)}><Brain size={17} />État du quiz</Link></li></>}</ul></div>}
           {panel === 'actions' && <div className="admin-popover-content"><strong>Actions rapides</strong><ul>{quickActions.map(({ label, href, icon: Icon }) => <li key={href}><Link href={href} onClick={() => setPanel(null)}><Icon size={17} />{label}</Link></li>)}</ul></div>}
-          {panel === 'profile' && <div className="admin-popover-content"><strong>{email || 'Compte organisateur'}</strong>{capabilities.canUseSecurity && <Link href="/admin/security" onClick={() => setPanel(null)}><Settings size={16} />Sécurité du compte</Link>}<form action={signOut}><button type="submit">Se déconnecter</button></form></div>}
         </div>}
       </header>
       <div className="admin-content">{children}</div>

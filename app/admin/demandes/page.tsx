@@ -6,7 +6,6 @@ import { currentEdition } from '../../../data/current-edition'
 import { getStaffAccess, getRoleAccess } from '../../../lib/auth'
 import { PageHero, EmptyState } from '../../../components/shared/page'
 import { InquiryStatusForm } from '../../../components/forms/inquiry-status-form'
-import { signOut } from '../../auth/actions'
 
 export const metadata: Metadata = { title: 'Organisation — demandes', robots: { index: false, follow: false } }
 export const dynamic = 'force-dynamic'
@@ -23,7 +22,7 @@ export default async function AdminInquiries({ searchParams }: { searchParams: P
   if (status) query = query.eq('status', status)
   const { data, error, count } = await query.order('created_at', { ascending: false }).order('id').range((page - 1) * 20, page * 20 - 1)
   return <main id="main-content" className="page-container"><PageHero eyebrow={'ORGANISATION · ÉDITION ' + currentEdition.editionNumber} title="Les demandes." description="Contacts, propositions de partenariat et réservations de stands. Les demandes de stand ouvertes occupent une place sur les 10 disponibles ; clôturez les demandes refusées pour la libérer. Les changements de statut sont enregistrés dans le journal d’activité." />
-    <AdminNav /><div className="account-actions"><span>{count ?? 0} demande(s)</span><Link className="button button-outline" href="/admin/security">Mon mot de passe</Link><form action={signOut}><button className="button button-outline">Me déconnecter</button></form></div>
+    <AdminNav /><div className="account-actions"><span>{count ?? 0} demande(s)</span></div>
     <nav className="form-tabs" aria-label="Filtrer les demandes">{[['', 'Toutes'], ...Object.entries(statusLabels)].map(([value, label]) => <Link key={value} aria-current={status === value ? 'page' : undefined} href={'/admin/demandes?status=' + value}>{label}</Link>)}</nav>
     {error ? <p className="form-feedback error" role="alert">Impossible de charger les demandes. Réessayez plus tard.</p> : !data?.length ? <EmptyState title="Aucune demande" description="Les demandes correspondant à ce filtre apparaîtront ici." /> : <div className="inquiry-list">{data.map((item) => <article className="inquiry-card" key={item.id}>
       <div className="inquiry-heading"><span className="eyebrow">{kindLabels[item.kind]}</span><span className="inquiry-badge">{statusLabels[item.status]}</span></div><h2>{item.name}</h2><p className="muted">{item.organization}</p>
