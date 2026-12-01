@@ -49,8 +49,8 @@ export async function sendOrganizerPasswordReset(email: string, callbackUrl: str
         headers: {
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
-          // Prevent repeated clicks from delivering multiple reset emails to an organizer in one hour.
-          'Idempotency-Key': `organizer-password-reset-${createHash('sha256').update(email.toLowerCase()).digest('hex').slice(0, 24)}-${new Date().toISOString().slice(0, 13)}`,
+          // Each recovery token produces a different email body, so retries must use a matching unique key.
+          'Idempotency-Key': `organizer-password-reset-${createHash('sha256').update(email.toLowerCase()).update(generated.properties.hashed_token).digest('hex')}`,
         },
       body: JSON.stringify({
         from,
