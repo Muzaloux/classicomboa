@@ -131,7 +131,7 @@ body { background: radial-gradient(ellipse at 90% 10%, rgba(122, 122, 122, .1), 
 }
 
 .sponsor-logo-featured { padding: 0 0 16px; overflow: hidden; gap: 12px; }
-.sponsor-logo-featured img { height: auto; aspect-ratio: 1; max-height: 340px; padding: 10px; background: #fff; }
+.sponsor-logo-featured img { height: auto; aspect-ratio: 1; max-height: 340px; padding: 10px; background: transparent; }
 .sponsor-logo-featured .sponsor-tier { font-size: 12px; font-family: var(--font-body), sans-serif; font-weight: 700; }
 .sponsor-logo-featured strong { font-size: 24px; letter-spacing: .06em; }
 @media (max-width: 600px) { .sponsor-logo-featured img { max-height: 280px; } }

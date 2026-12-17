@@ -2,7 +2,7 @@ import fs from 'node:fs/promises'
 import QRCode from 'qrcode'
 import sharp from 'sharp'
 import { formatXaf } from '../formatting'
-import { ticketCanvas, ticketRegions, ticketSponsorLogo, ticketTemplates, type TicketTemplateKey } from './ticket-template-config'
+import { ticketCanvas, ticketRegions, ticketSponsorLogo, ticketSponsorRemoval, ticketTemplates, type TicketTemplateKey } from './ticket-template-config'
 
 export type TicketRenderRecord = {
   id: string; edition_id: string; ticket_type_id: string; order_id: string
@@ -55,6 +55,47 @@ function overlaySvg(ticket: TicketRenderRecord, type: TicketRenderType, edition:
   </svg>`)
 }
 
+async function makeSponsorRemovalPatch(background: Buffer) {
+  const { data, info } = await sharp(background).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  const { left, right, top, height } = ticketSponsorRemoval
+  const channels = info.channels
+  const patch = Buffer.alloc((right - left) * height * channels)
+  const sampleWidth = 6
+  for (let y = 0; y < height; y++) {
+    const sourceY = top + y
+    for (let x = left; x < right; x++) {
+      const amount = (x - left) / (right - left - 1)
+      const patchOffset = (y * (right - left) + x - left) * channels
+      for (let channel = 0; channel < channels; channel++) {
+        let leftColor = 0, rightColor = 0
+        for (let sample = 0; sample < sampleWidth; sample++) {
+          leftColor += data[(sourceY * info.width + left - sampleWidth + sample) * channels + channel]
+          rightColor += data[(sourceY * info.width + right + sample) * channels + channel]
+        }
+        leftColor /= sampleWidth
+        rightColor /= sampleWidth
+        patch[patchOffset + channel] = Math.round(leftColor * (1 - amount) + rightColor * amount)
+      }
+    }
+  }
+  return { input: patch, raw: { width: right - left, height, channels }, top, left }
+}
+
+async function cleanMyStoreArtwork(source: Buffer) {
+  const { data, info } = await sharp(source).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  const centerX = (info.width - 1) / 2
+  const centerY = (info.height - 1) / 2
+  const clearRadius = Math.min(info.width, info.height) * .466
+  const fadeRadius = clearRadius - 8
+  for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) {
+    const offset = (y * info.width + x) * info.channels
+    const distance = Math.hypot(x - centerX, y - centerY)
+    if (distance >= clearRadius) data[offset + 3] = 0
+    else if (distance > fadeRadius) data[offset + 3] = Math.round(data[offset + 3] * (clearRadius - distance) / (clearRadius - fadeRadius))
+  }
+  return sharp(data, { raw: info }).png().toBuffer()
+}
+
 export function makeTicketPdf(jpeg: Buffer, width: number, height: number) {
   const pageWidth = 841.89
   const pageHeight = pageWidth * height / width
@@ -84,13 +125,14 @@ export async function renderTicketArtwork(ticket: TicketRenderRecord, type: Tick
     fs.readFile(template.file),
     fs.readFile(ticketSponsorLogo.file),
   ])
+  const sponsorRemoval = await makeSponsorRemovalPatch(background)
+  const cleanSponsorLogo = await cleanMyStoreArtwork(sponsorLogoSource)
   const qrContent = `https://classicomboa.com/tickets/my/${ticket.public_reference}?token=${ticket.qr_token}`
   const qr = await QRCode.toBuffer(qrContent, { type: 'png', width: 640, margin: 3, errorCorrectionLevel: 'Q', color: { dark: '#000000', light: '#ffffff' } })
   const qrPng = await sharp(qr).resize(ticketRegions.qr.imageSize, ticketRegions.qr.imageSize, { fit: 'contain' }).png().toBuffer()
-  const sponsorLogo = await sharp(sponsorLogoSource).trim().resize(ticketSponsorLogo.logo.width, ticketSponsorLogo.logo.height, { fit: 'contain' }).png().toBuffer()
-  const sponsorPlate = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${ticketCanvas.width}" height="${ticketCanvas.height}"><rect x="${ticketSponsorLogo.plate.x}" y="${ticketSponsorLogo.plate.y}" width="${ticketSponsorLogo.plate.width}" height="${ticketSponsorLogo.plate.height}" rx="${ticketSponsorLogo.plate.radius}" fill="#fff"/></svg>`)
+  const sponsorLogo = await sharp(cleanSponsorLogo).resize(ticketSponsorLogo.logo.width, ticketSponsorLogo.logo.height).png().toBuffer()
   const png = await sharp(background).composite([
-    { input: sponsorPlate, top: 0, left: 0 },
+    sponsorRemoval,
     { input: sponsorLogo, top: ticketSponsorLogo.logo.y, left: ticketSponsorLogo.logo.x },
     { input: overlaySvg(ticket, type, edition), top: 0, left: 0 },
     { input: qrPng, top: ticketRegions.qr.y + Math.round((ticketRegions.qr.height - ticketRegions.qr.imageSize) / 2), left: ticketRegions.qr.x + Math.round((ticketRegions.qr.width - ticketRegions.qr.imageSize) / 2) },
