@@ -9,7 +9,7 @@ import type { FormState } from '../../../lib/forms'
 import { sendTicketDeliveryEmail } from '../../../lib/tickets/email-delivery'
 
 const typeSchema = z.object({ id: z.string().uuid(), name: z.string().trim().min(2).max(100), price: z.coerce.number().int().min(0).max(10000000), capacity: z.coerce.number().int().min(0).max(1000000), status: z.enum(['draft', 'active', 'paused', 'closed']) })
-const issueSchema = z.object({ type: z.string().uuid(), name: z.string().trim().min(2).max(100), phone: z.string().max(30).transform(value => normalizeCameroonPhone(value)).pipe(z.string().min(1)), email: z.string().trim().max(254).optional().default(''), supportedClub: z.enum(['real_mboa','barca_mboa']), deliveryMode: z.enum(['digital','printed']), source: z.enum(['admin_manual','sponsor','staff','complimentary']) })
+const issueSchema = z.object({ type: z.string().uuid(), name: z.string().trim().min(2).max(100), phone: z.string().max(30).transform(value => normalizeCameroonPhone(value)).pipe(z.string().min(1)), email: z.string().trim().max(254).optional().default(''), deliveryChannel: z.enum(['email','whatsapp']), supportedClub: z.enum(['real_mboa','barca_mboa']), deliveryMode: z.enum(['digital','printed']), source: z.enum(['admin_manual','sponsor','staff','complimentary']) })
 
 export async function issueTicket(_state: FormState, form: FormData): Promise<FormState> {
   const identity = await getRoleAccess(currentEdition.id, ['admin', 'manager'])
@@ -17,6 +17,7 @@ export async function issueTicket(_state: FormState, form: FormData): Promise<Fo
   const parsed = issueSchema.safeParse(Object.fromEntries(form))
   if (!parsed.success) return { status: 'error', message: 'Vérifiez le nom, le téléphone, le type, le club et le format.' }
   const v = parsed.data
+  if (v.deliveryChannel === 'email' && !v.email) return { status: 'error', message: 'Indiquez l’adresse e-mail du titulaire pour lui envoyer son billet.' }
   if (v.email && !z.email().safeParse(v.email).success) return { status: 'error', message: 'Vérifiez l’adresse e-mail.' }
   const { data, error } = await identity.supabase.rpc('issue_admin_ticket', {
     p_edition: currentEdition.id, p_type: v.type, p_holder_name: v.name, p_holder_phone: v.phone,
@@ -28,14 +29,16 @@ export async function issueTicket(_state: FormState, form: FormData): Promise<Fo
   }
   const result = data as { id: string; order_reference?: string }
   const { data: ticket } = await identity.supabase.from('tickets').select('id,ticket_code,holder_name,holder_email,public_reference,qr_token,ticket_pdf_path').eq('id', result.id).maybeSingle()
-  const emailResult = ticket?.holder_email ? await sendTicketDeliveryEmail(ticket.holder_email, ticket.holder_name, [ticket], `admin-ticket-${ticket.id}`) : 'no_recipient'
+  const emailResult = v.deliveryChannel === 'email'
+    ? ticket?.holder_email ? await sendTicketDeliveryEmail(ticket.holder_email, ticket.holder_name, [ticket], `admin-ticket-${ticket.id}`) : 'no_recipient'
+    : 'skipped'
   revalidatePath('/admin/tickets', 'layout')
-  redirect(`/admin/tickets/${result.id}?email=${emailResult}`)
+  redirect(`/admin/tickets/${result.id}?email=${emailResult}&delivery=${v.deliveryChannel}`)
 }
 export async function confirmManualPayment(_state: FormState, form: FormData): Promise<FormState> {
   const identity = await getRoleAccess(currentEdition.id, ['admin', 'manager'])
   if (!identity) return { status: 'error', message: 'Accès refusé.' }
-  const parsed = z.object({ reference: z.string().regex(/^(CM-[a-f0-9]{32}|[A-HJ-NP-Z2-9]{6})$/), amount: z.coerce.number().int().nonnegative(), receipt: z.string().trim().min(6).max(100), confirmed: z.literal('on') }).safeParse(Object.fromEntries(form))
+  const parsed = z.object({ reference: z.string().regex(/^(CM-[a-f0-9]{32}|[A-HJ-NP-Z2-9]{6})$/), amount: z.coerce.number().int().nonnegative(), receipt: z.string().trim().min(6).max(100), deliveryChannel: z.enum(['email','whatsapp']), confirmed: z.literal('on') }).safeParse(Object.fromEntries(form))
   if (!parsed.success) return { status: 'error', message: 'Indiquez le montant reçu, la référence de transaction et confirmez la vérification du compte destinataire.' }
   const { data: orderBefore } = await identity.supabase.from('ticket_orders').select('id,status').eq('edition_id', currentEdition.id).eq('reference', parsed.data.reference).maybeSingle()
   const { data, error } = await identity.supabase.rpc('confirm_manual_payment', { p_edition: currentEdition.id, p_reference: parsed.data.reference, p_amount: parsed.data.amount, p_receipt: parsed.data.receipt })
@@ -46,8 +49,12 @@ export async function confirmManualPayment(_state: FormState, form: FormData): P
       identity.supabase.from('ticket_orders').select('customer_name,customer_email').eq('id', orderBefore.id).single(),
       identity.supabase.from('tickets').select('id,ticket_code,holder_name,holder_email,public_reference,qr_token,ticket_pdf_path').eq('order_id', orderBefore.id).order('unit_number'),
     ])
-    const delivery = await sendTicketDeliveryEmail(order?.customer_email ?? null, order?.customer_name ?? '', tickets ?? [], `paid-order-${orderBefore.id}`)
-    emailMessage = delivery === 'sent' ? ' Le billet a été envoyé par e-mail.' : delivery === 'not_configured' ? ' L’e-mail n’est pas encore configuré ; vous pouvez le renvoyer depuis le détail de la commande.' : delivery === 'no_recipient' ? ' Aucun e-mail client n’est enregistré ; partagez le lien de commande.' : ' L’envoi de l’e-mail a échoué ; réessayez depuis le détail de la commande.'
+    if (parsed.data.deliveryChannel === 'whatsapp') {
+      emailMessage = ' Ouvrez le bouton WhatsApp sous le billet pour le transmettre au titulaire.'
+    } else {
+      const delivery = await sendTicketDeliveryEmail(order?.customer_email ?? null, order?.customer_name ?? '', tickets ?? [], `paid-order-${orderBefore.id}`)
+      emailMessage = delivery === 'sent' ? ` Le billet a été envoyé à ${order?.customer_email}.` : delivery === 'not_configured' ? ' L’e-mail n’est pas encore configuré ; envoyez-le par WhatsApp depuis le billet.' : delivery === 'no_recipient' ? ' Aucun e-mail client n’est enregistré ; envoyez-le par WhatsApp depuis le billet.' : ' L’envoi a échoué ; envoyez-le par WhatsApp depuis le billet ou réessayez par e-mail.'
+    }
   }
   revalidatePath('/admin/tickets', 'layout'); revalidatePath('/tickets', 'layout')
   return { status: 'success', message: `Paiement confirmé et billets délivrés.${emailMessage} Le client peut actualiser sa commande.` }

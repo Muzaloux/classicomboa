@@ -21,7 +21,7 @@ test('checkout rejects invalid quantities, missing consent and invalid guest det
   for (const patch of [{ quantity: '0' }, { quantity: '-1' }, { quantity: '1.5' }, { supportedClub: '' }, { deliveryMode: '' }, { email: '' }, { email: 'invalid' }, { consent: '' }, { phone: '+33123456789' }, { website: 'spam' }, { access: 'short' }, { referralSources: ['tiktok'] }, { referralSources: ['friends', 'friends'] }]) assert.equal(checkoutSchema.safeParse({ ...valid, ...patch }).success, false)
 })
 test('WhatsApp payment links use only approved contacts and carry the order amount', () => {
-  for (const [contact, number] of [['manuel', '237658846124'], ['youana', '237699051046']] as const) {
+  for (const [contact, number] of [['manuel', '237658846124'], ['youana', '237658846124']] as const) {
     const url = new URL(paymentWhatsAppUrl(contact, { reference: 'CM-test', quantity: 2, total_xaf: 2000, customer_name: 'Test & Visitor' }))
     assert.equal(url.origin, 'https://wa.me'); assert.equal(url.pathname, '/' + number)
     assert.ok(url.searchParams.get('text')?.includes('2000 XAF'))

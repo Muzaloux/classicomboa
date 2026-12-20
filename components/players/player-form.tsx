@@ -4,7 +4,7 @@ import { registerPlayer } from '../../app/joueurs/actions'
 import { initialFormState } from '../../lib/forms'
 import { FormFeedback } from '../forms/form-feedback'
 import { formatXaf } from '../../lib/formatting'
-import { paymentContacts } from '../../lib/manual-payment'
+import { formatPhone, paymentContacts } from '../../lib/manual-payment'
 import { playerClubs } from '../../lib/players-validation'
 import { TeamEmblem } from '../shared/team-emblem'
 
@@ -21,7 +21,7 @@ export function PlayerForm({ fee, request, access }: { fee: number; request: str
       <label>Nom à imprimer sur le maillot<input name="kitName" required minLength={2} maxLength={24} /></label>
       <label>Numéro de dossard souhaité<input name="dorsal" type="number" min={0} max={99} required /></label>
       <p className="ticket-total" aria-live="polite">Total à payer : <strong>{formatXaf(fee)}</strong></p>
-      <fieldset className="payment-options"><legend>Choisissez votre moyen de paiement</legend>{Object.entries(paymentContacts).map(([key, contact], index) => <label className="payment-option" key={key}><input type="radio" name="contact" value={key} defaultChecked={index === 0} /><span className="payment-option-card"><span className={`payment-provider-badge provider-${key}`} aria-hidden="true">{key === 'manuel' ? 'MTN' : 'OM'}</span><span><strong>{contact.provider}</strong></span></span></label>)}</fieldset>
+      <fieldset className="payment-options"><legend>Choisissez votre moyen de paiement</legend>{Object.entries(paymentContacts).map(([key, contact], index) => <label className="payment-option" key={key}><input type="radio" name="contact" value={key} defaultChecked={index === 0} /><span className="payment-option-card"><span className={`payment-provider-badge provider-${key}`} aria-hidden="true">{key === 'manuel' ? 'MTN' : 'OM'}</span><span><strong>{contact.provider}</strong><small>{contact.accountName} · {formatPhone(contact.paymentNumber!)}</small></span></span></label>)}</fieldset>
       <div className="form-honeypot" aria-hidden="true"><label>Site web<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
       <label className="checkbox-label"><input name="consent" type="checkbox" required />J’accepte que l’organisation utilise mes coordonnées pour traiter ma demande et me contacter au sujet de mon approbation et du paiement.</label>
       <button className="button button-primary">{pending ? 'Envoi…' : 'Envoyer ma demande à l’organisation'}</button>

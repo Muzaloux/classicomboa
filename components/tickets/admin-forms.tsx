@@ -5,26 +5,31 @@ import { initialFormState } from '../../lib/forms'
 import { FormFeedback } from '../forms/form-feedback'
 export function ConfirmPaymentForm({ reference, amount }: { reference: string; amount: number }) {
   const [state, action, pending] = useActionState(confirmManualPayment, initialFormState)
-  return <form className="platform-form" action={action} onReset={event => event.preventDefault()}><h2>Confirmer le paiement reçu</h2><p>Vérifiez la transaction dans le compte Mobile Money destinataire. Un message ou une capture d’écran du client ne suffit pas. Montant attendu : {amount} XAF.</p><input name="reference" value={reference} type="hidden" /><fieldset disabled={pending}><label>Montant réellement reçu en XAF<input name="amount" type="number" min={0} required /></label><label>Référence unique du reçu Mobile Money<input name="receipt" required minLength={6} maxLength={100} autoComplete="off" /></label><label className="checkbox-label"><input name="confirmed" type="checkbox" required />J’ai vérifié la réception de ce montant dans le compte destinataire.</label><button className="button button-primary">{pending ? 'Confirmation…' : 'Confirmer et délivrer les billets'}</button></fieldset><FormFeedback state={state} /></form>
+  return <form className="platform-form" action={action} onReset={event => event.preventDefault()}><h2>Confirmer le paiement reçu</h2><p>Vérifiez la transaction dans le compte Mobile Money destinataire. Un message ou une capture d’écran du client ne suffit pas. Montant attendu : {amount} XAF.</p><input name="reference" value={reference} type="hidden" /><fieldset disabled={pending}><label>Montant réellement reçu en XAF<input name="amount" type="number" min={0} required /></label><label>Référence unique du reçu Mobile Money<input name="receipt" required minLength={6} maxLength={100} autoComplete="off" /></label><label>Envoyer le billet par<select name="deliveryChannel" defaultValue="email"><option value="email">E-mail · envoi automatique</option><option value="whatsapp">WhatsApp · envoyer depuis le billet</option></select></label><label className="checkbox-label"><input name="confirmed" type="checkbox" required />J’ai vérifié la réception de ce montant dans le compte destinataire.</label><button className="button button-primary">{pending ? 'Confirmation…' : 'Confirmer et délivrer les billets'}</button></fieldset><FormFeedback state={state} /></form>
 }
 
-export function ResendTicketsForm({ reference, email }: { reference: string; email: string | null }) {
+export function ResendTicketsForm({ reference, email, compact = false }: { reference: string; email: string | null; compact?: boolean }) {
   const [state, action, pending] = useActionState(resendOrderTickets, initialFormState)
-  return <form className="platform-form" action={action}><input type="hidden" name="reference" value={reference} /><p>Renvoie les billets PDF à {email || 'l’adresse enregistrée sur la commande'}.</p><button className="button button-outline" disabled={pending}>{pending ? 'Envoi…' : 'Renvoyer les billets par e-mail'}</button><FormFeedback state={state} /></form>
+  return <form className={`platform-form admin-resend-form${compact ? ' is-compact' : ''}`} action={action}><input type="hidden" name="reference" value={reference} />{!compact && <p>Renvoie les billets PDF à {email || 'l’adresse enregistrée sur la commande'}.</p>}<button className="button button-outline" disabled={pending}>{pending ? 'Envoi…' : compact ? 'E-mail' : 'Renvoyer les billets par e-mail'}</button><FormFeedback state={state} /></form>
 }
 
 export function IssueTicketForm({ types }: { types: Array<{ id: string; name: string; price_xaf: number }> }) {
   const [state, action, pending] = useActionState(issueTicket, initialFormState)
-  return <form className="platform-form" action={action}>
+  const [deliveryChannel, setDeliveryChannel] = useState<'email' | 'whatsapp'>('email')
+  return <form className="platform-form admin-issue-form" action={action}>
+    <div className="admin-issue-intro"><span className="eyebrow">NOUVEAU BILLET</span><h2>Émettre et envoyer</h2><p>Enregistrez les coordonnées, choisissez le canal, puis envoyez directement le billet.</p></div>
     <fieldset disabled={pending}>
-      <label>Nom du titulaire<input name="name" required minLength={2} maxLength={100} autoComplete="name" /></label>
-      <label>Téléphone camerounais<input name="phone" type="tel" required placeholder="+237 6XX XXX XXX" autoComplete="tel" maxLength={30} /></label>
-      <label>E-mail <span>(facultatif)</span><input name="email" type="email" autoComplete="email" maxLength={254} /></label>
-      <label>Type de billet<select name="type" required>{types.map(type => <option key={type.id} value={type.id}>{type.name} · {type.price_xaf.toLocaleString('fr-CM')} FCFA</option>)}</select></label>
-      <fieldset className="referral-options"><legend>Club soutenu</legend><label className="referral-option"><input name="supportedClub" type="radio" value="real_mboa" required />Real Mboa</label><label className="referral-option"><input name="supportedClub" type="radio" value="barca_mboa" required />Barça Mboa</label></fieldset>
-      <label>Format<select name="deliveryMode" defaultValue="digital"><option value="digital">Numérique</option><option value="printed">Imprimé</option></select></label>
+      <label>Nom du titulaire<input name="name" required minLength={2} maxLength={100} autoComplete="name" placeholder="Nom complet" /></label>
+      <label>Téléphone WhatsApp<input name="phone" type="tel" required placeholder="+237 6XX XXX XXX" autoComplete="tel" maxLength={30} /></label>
+      <label>E-mail {deliveryChannel === 'email' ? <span>(requis pour l’envoi)</span> : <span>(facultatif)</span>}<input name="email" type="email" required={deliveryChannel === 'email'} autoComplete="email" maxLength={254} placeholder="nom@exemple.com" /></label>
+      <div className="admin-issue-grid">
+        <label>Catégorie<select name="type" required>{types.map(type => <option key={type.id} value={type.id}>{type.name} · {type.price_xaf.toLocaleString('fr-CM')} FCFA</option>)}</select></label>
+        <label>Format<select name="deliveryMode" defaultValue="digital"><option value="digital">Numérique</option><option value="printed">Imprimé</option></select></label>
+      </div>
+      <fieldset className="referral-options admin-issue-choice"><legend>Club</legend><label className="referral-option"><input name="supportedClub" type="radio" value="real_mboa" required />Real Mboa</label><label className="referral-option"><input name="supportedClub" type="radio" value="barca_mboa" required />Barça Mboa</label></fieldset>
       <label>Motif d’émission<select name="source" defaultValue="admin_manual"><option value="admin_manual">Vente manuelle</option><option value="complimentary">Invitation offerte</option><option value="sponsor">Invité partenaire</option><option value="staff">Équipe / staff</option></select></label>
-      <button className="button button-primary">{pending ? 'Émission…' : 'Émettre le billet'}</button>
+      <label>Envoyer le billet par<select name="deliveryChannel" value={deliveryChannel} onChange={event => setDeliveryChannel(event.target.value as 'email' | 'whatsapp')}><option value="email">E-mail · envoi automatique</option><option value="whatsapp">WhatsApp · préparer le message</option></select></label>
+      <button className="button button-primary admin-issue-submit">{pending ? 'Création du billet…' : deliveryChannel === 'email' ? 'Créer et envoyer par e-mail' : 'Créer et ouvrir WhatsApp'}</button>
     </fieldset><FormFeedback state={state} />
   </form>
 }

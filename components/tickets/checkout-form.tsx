@@ -33,8 +33,8 @@ export function CheckoutForm({ type, request, access, test = true }: { type: { i
       </fieldset>
       {!test && <fieldset className="payment-options"><legend>Choisissez votre moyen de paiement</legend>{Object.entries(paymentContacts).map(([key, contact], index) => <label className="payment-option" key={key}><input type="radio" name="contact" value={key} defaultChecked={index === 0} /><span className="payment-option-card"><span className={`payment-provider-badge provider-${key}`} aria-hidden="true">{key === 'manuel' ? 'MTN' : 'OM'}</span><span><strong>{contact.provider}</strong><small>Nom du compte : {contact.accountName}</small><small>Numéro de paiement : {formatPhone(contact.paymentNumber!)}</small></span></span></label>)}</fieldset>}
       <div className="form-honeypot" aria-hidden="true"><label>Site web<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
-      <label className="checkbox-label"><input name="consent" type="checkbox" required />J’accepte l’utilisation de mes coordonnées pour cette commande{test ? ' de test' : ' et la transmission de ma référence et de mon montant au moyen de paiement choisi'}.</label>
-      <button className="button button-primary" disabled={type.available < 1}>{pending ? 'Réservation…' : test ? 'Réserver mes billets de test' : 'Réserver et afficher le paiement'}</button>
+      <label className="checkbox-label"><input name="consent" type="checkbox" required />J’accepte l’utilisation de mes coordonnées pour cette commande{test ? ' de test' : ' et l’envoi des détails de réservation à mon e-mail, ainsi que la transmission de ma référence et du montant à mon contact de paiement'}.</label>
+      <button className="button button-primary" disabled={type.available < 1}>{pending ? 'Enregistrement…' : test ? 'Réserver mes billets de test' : 'Enregistrer et continuer le paiement'}</button>
     </fieldset><FormFeedback state={state} />
   </form>
 }

@@ -24,7 +24,20 @@ export default async function PublicTicketPage({ params, searchParams }: { param
   const status = ticketStatusLabels[ticket.status] ?? ticket.status
   return <main id="main-content" className="page-container public-ticket-page">
     <PageHero eyebrow="BILLET OFFICIEL" title={editionResult.data.name} description={`${supportedClubLabels[ticket.supported_club]} · ${typeResult.data.name} · ${status}`} />
-    <p>{ticket.holder_name} · {formatXaf(ticket.price_xaf)} · {formatEventDate(editionResult.data.event_date)} · {editionResult.data.venue}, {editionResult.data.city}</p>
+    <section className="public-ticket-details" aria-labelledby="public-ticket-details-title">
+      <h2 id="public-ticket-details-title">Détails du billet</h2>
+      <dl>
+        <div><dt>Titulaire</dt><dd>{ticket.holder_name}</dd></div>
+        {ticket.holder_phone && <div><dt>Téléphone renseigné</dt><dd>{ticket.holder_phone}</dd></div>}
+        {ticket.holder_email && <div><dt>E-mail renseigné</dt><dd>{ticket.holder_email}</dd></div>}
+        <div><dt>Club soutenu</dt><dd>{supportedClubLabels[ticket.supported_club]}</dd></div>
+        <div><dt>Catégorie</dt><dd>{typeResult.data.name}</dd></div>
+        <div><dt>Format choisi</dt><dd>{ticket.delivery_mode === 'printed' ? 'Billet imprimé' : 'Billet numérique'}</dd></div>
+        <div><dt>Prix</dt><dd>{formatXaf(ticket.price_xaf)}</dd></div>
+        <div><dt>Date</dt><dd>{formatEventDate(editionResult.data.event_date)}</dd></div>
+        <div><dt>Lieu</dt><dd>{editionResult.data.venue}, {editionResult.data.city}</dd></div>
+      </dl>
+    </section>
     {ticket.is_test && <div className="test-banner">BILLET DE TEST — SANS DROIT D’ENTRÉE</div>}
     {ticket.artifact_status === 'failed' && <p role="status">Le fichier du billet est momentanément indisponible. Réessayez dans quelques instants ou contactez l’organisation.</p>}
     <div className="public-ticket-artifact"><img src={`${artifactUrl}&format=png`} alt={`Billet Classico Mboa ${ticket.ticket_code}`} />

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Activity, Bell, Brain, CalendarDays, ChevronLeft, ChevronRight, ClipboardList,
   Gift, Handshake, LayoutDashboard, Menu, QrCode, Search, Shield, Ticket, UserRound, UsersRound,
@@ -92,8 +92,42 @@ export function AdminFrame({ children, email, capabilities }: { children: ReactN
   const links = groups.flatMap(({ items }) => items)
   const [collapsed, setCollapsed] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const drawerCloseRef = useRef<HTMLButtonElement>(null)
+  const drawerRef = useRef<HTMLElement>(null)
   const [panel, setPanel] = useState<'search' | 'notifications' | 'actions' | null>(null)
   const [query, setQuery] = useState('')
+  useEffect(() => {
+    if (!drawerOpen) return
+    const previousOverflow = document.body.style.overflow
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    document.body.style.overflow = 'hidden'
+    requestAnimationFrame(() => drawerCloseRef.current?.focus())
+    const manageDialogKeys = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setDrawerOpen(false)
+        return
+      }
+      if (event.key !== 'Tab') return
+      const focusable = drawerRef.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])')
+      if (!focusable?.length) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    window.addEventListener('keydown', manageDialogKeys)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', manageDialogKeys)
+      if (previousFocus?.isConnected) previousFocus.focus()
+    }
+  }, [drawerOpen])
   const filteredLinks = query.trim()
     ? links.filter(({ label, href }) => `${label} ${href}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
     : []
@@ -122,7 +156,7 @@ export function AdminFrame({ children, email, capabilities }: { children: ReactN
 
     <div className="admin-workspace">
       <header className="admin-topbar">
-        <button className="admin-mobile-menu" type="button" onClick={() => setDrawerOpen(true)} aria-label="Ouvrir le menu organisateur"><Menu size={21} /></button>
+        <button ref={menuButtonRef} className="admin-mobile-menu" type="button" onClick={() => setDrawerOpen(true)} aria-label="Ouvrir le menu organisateur" aria-expanded={drawerOpen}><Menu size={21} /></button>
         <div className="admin-page-heading"><span className="admin-page-eyebrow">ESPACE ORGANISATEUR</span><h1><PageTitle pathname={pathname} /></h1></div>
         <div className="admin-edition-context" aria-label={`Édition actuelle : ${currentEdition.name}, ${editionDate}`}>
           <CalendarDays size={17} aria-hidden="true" /><span><strong>{currentEdition.editionNumber}e édition</strong><small>{editionDate}</small></span>
@@ -145,18 +179,18 @@ export function AdminFrame({ children, email, capabilities }: { children: ReactN
 
     {drawerOpen && <div className="admin-drawer-layer">
       <button type="button" className="admin-drawer-backdrop" aria-label="Fermer le menu" onClick={() => setDrawerOpen(false)} />
-      <aside className="admin-mobile-drawer" aria-label="Menu organisateur">
-        <div className="admin-drawer-heading"><span className="admin-brand-mark">CM</span><strong>Navigation</strong><button type="button" aria-label="Fermer le menu" onClick={() => setDrawerOpen(false)}><X size={20} /></button></div>
+      <aside ref={drawerRef} className="admin-mobile-drawer" role="dialog" aria-modal="true" aria-labelledby="admin-drawer-title">
+        <div className="admin-drawer-heading"><span className="admin-brand-mark">CM</span><strong id="admin-drawer-title">Navigation</strong><button ref={drawerCloseRef} type="button" aria-label="Fermer le menu" onClick={() => setDrawerOpen(false)}><X size={20} /></button></div>
         <nav><NavigationGroups groups={groups} pathname={pathname} onNavigate={() => setDrawerOpen(false)} /></nav>
       </aside>
     </div>}
 
     <nav className="admin-mobile-nav" aria-label="Accès rapides organisateur">
       {capabilities.canManage && <Link href="/admin" aria-current={pathname === '/admin' ? 'page' : undefined}><LayoutDashboard size={19} /><span>Accueil</span></Link>}
-      {capabilities.canCheckIn && <Link href="/admin/check-in" aria-current={pathname.startsWith('/admin/check-in') ? 'page' : undefined}><QrCode size={19} /><span>Scanner</span></Link>}
-      {capabilities.canManage && <Link href="/admin/quiz" aria-current={pathname.startsWith('/admin/quiz') ? 'page' : undefined}><Brain size={19} /><span>Quiz</span></Link>}
       {capabilities.canManage && <Link href="/admin/tickets" aria-current={pathname.startsWith('/admin/tickets') ? 'page' : undefined}><Ticket size={19} /><span>Billets</span></Link>}
-      <button type="button" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}><Menu size={19} /><span>Menu</span></button>
+      {capabilities.canCheckIn && <Link href="/admin/check-in" aria-current={pathname.startsWith('/admin/check-in') ? 'page' : undefined}><QrCode size={19} /><span>Scanner</span></Link>}
+      {capabilities.canManageInquiries && <Link href="/admin/demandes" aria-current={pathname.startsWith('/admin/demandes') ? 'page' : undefined}><Handshake size={19} /><span>Demandes</span></Link>}
+      <button type="button" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}><Menu size={19} /><span>Plus</span></button>
     </nav>
   </div>
 }
